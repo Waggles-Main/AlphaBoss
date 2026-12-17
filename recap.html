@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AlphaBoss: Recap</title>
+    <link rel="stylesheet" href="recap.css?v=1.0.0">
+    <link rel="stylesheet" href="common.css?v=1.0.0">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+</head>
+<body>
+    <main class="recap" id="recap">
+        <header class="recap-head">
+            <p class="recap-kicker" id="kicker"></p>
+            <h1 class="recap-title" id="headline"></h1>
+            <p class="recap-sub" id="subline"></p>
+        </header>
+
+        <section class="card numbers" aria-label="Your run">
+            <div class="num"><div class="num-val" id="numScore">0</div><div class="num-label">Total score</div></div>
+            <div class="num"><div class="num-val" id="numStages">0</div><div class="num-label">Stages passed</div></div>
+            <div class="num"><div class="num-val" id="numWords">0</div><div class="num-label">Words</div></div>
+        </section>
+
+        <section class="card" aria-labelledby="gridTitle">
+            <h2 class="card-title" id="gridTitle">YOUR RUN</h2>
+            <pre class="emoji-grid" id="emojiGrid"></pre>
+            <p class="legend">🟩 passed with words to spare · 🟨 passed on the last word · 🟥 failed · 🟪 event won · ⬜ event skipped or missed</p>
+            <button class="big-btn share" id="shareBtn" type="button">SHARE</button>
+            <p class="share-note" id="shareNote" aria-live="polite"></p>
+        </section>
+
+        <section class="card" aria-labelledby="ratingsTitle">
+            <h2 class="card-title" id="ratingsTitle">YOUR RATINGS</h2>
+            <div class="ratings" id="ratings"></div>
+            <p class="fine" id="ratingsNote"></p>
+        </section>
+
+        <section class="card" aria-labelledby="compareTitle">
+            <h2 class="card-title" id="compareTitle">YOU vs ALPHABOT</h2>
+            <div class="compare" id="compare"></div>
+        </section>
+
+        <section class="card" aria-labelledby="wordsTitle">
+            <h2 class="card-title" id="wordsTitle">WORD BY WORD</h2>
+            <p class="fine">Skill: the share of that board's playable words yours beat. Luck: how that board's best word compares with 2,000 random boards.</p>
+            <div class="word-table" id="wordTable"></div>
+        </section>
+
+        <section class="card" id="statsCard" aria-labelledby="statsTitle" hidden>
+            <h2 class="card-title" id="statsTitle">DAILY STATS</h2>
+            <div class="stat-row" id="statNumbers"></div>
+            <h3 class="card-sub">HOW FAR YOU GOT</h3>
+            <div class="dist" id="statDist"></div>
+        </section>
+
+        <p class="next" id="nextDaily"></p>
+        <div class="actions">
+            <a class="big-btn menu" href="index.html">MAIN MENU</a>
+            <button class="big-btn free" id="newFreeBtn" type="button">NEW FREE RUN</button>
+        </div>
+    </main>
+
+    <script src="game-objects.js?v=1.0.0"></script>
+    <script src="definitions.js?v=1.0.0"></script>
+    <script src="rules.js?v=1.0.0"></script>
+    <script src="shared.js?v=1.0.0"></script>
+    <script src="recap.js?v=1.0.0"></script>
+</body>
+</html>

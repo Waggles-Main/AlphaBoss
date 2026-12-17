@@ -3,45 +3,39 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AlphaBoss - Event</title>
-    <link rel="stylesheet" href="event.css">
+    <title>AlphaBoss: Event</title>
+    <link rel="stylesheet" href="event.css?v=1.0.0">
+    <link rel="stylesheet" href="common.css?v=1.0.0">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
 </head>
 <body>
     <div class="event-screen">
         <header class="event-header">
-            <h2>EVENT SCREEN</h2>
-            <p>Choose your fate, or skip to the next round.</p>
+            <h2>EVENT</h2>
+            <p id="eventSub">Pick one. You can't switch once you start.</p>
+            <p class="event-money">MONEY <span id="money">$0</span></p>
         </header>
         <main class="event-choices">
-            <button id="btnSkip" class="event-choice-btn btn-skip">SKIP</button>
-            <button id="btnWordle" class="event-choice-btn btn-wordle">WORDLE <span class="reward-tag">+$8</span></button>
-            <button id="btnScramble" class="event-choice-btn btn-scramble">WORD SCRAMBLE <span class="reward-tag">+$8</span></button>
+            <button id="btnWordle" class="event-choice-btn btn-wordle" type="button">
+                <span class="choice-name">WORDLE</span>
+                <span class="choice-desc">Guess the 5-letter word in 6 tries.</span>
+                <span class="reward-tag">UP TO +$8</span>
+            </button>
+            <button id="btnScramble" class="event-choice-btn btn-scramble" type="button">
+                <span class="choice-name">WORD SCRAMBLE</span>
+                <span class="choice-desc">Find 6 words hidden in 5 letters in 2 minutes.</span>
+                <span class="reward-tag">$1 A WORD · $8 FOR ALL 6</span>
+            </button>
+            <button id="btnSkip" class="event-choice-btn btn-skip" type="button">
+                <span class="choice-name">SKIP</span>
+                <span class="choice-desc">No reward. Straight back to the map.</span>
+            </button>
         </main>
     </div>
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            function getRunState() {
-                const savedRun = localStorage.getItem('alphaBossRun');
-                return savedRun ? JSON.parse(savedRun) : {};
-            }
-
-            function saveRunState(runState) {
-                localStorage.setItem('alphaBossRun', JSON.stringify(runState));
-            }
-
-            function handleNavigation(destination) {
-                window.location.href = destination;
-            }
-
-            document.getElementById('btnSkip').addEventListener('click', () => {
-                const runState = getRunState();
-                runState.stageIndex++; // Move to the next stage
-                saveRunState(runState);
-                handleNavigation('between-rounds.html');
-            });
-            document.getElementById('btnWordle').addEventListener('click', () => handleNavigation('wordle.html'));
-            document.getElementById('btnScramble').addEventListener('click', () => handleNavigation('word-scramble.html'));
-        });
-    </script>
+    <script src="game-objects.js?v=1.0.0"></script>
+    <script src="definitions.js?v=1.0.0"></script>
+    <script src="rules.js?v=1.0.0"></script>
+    <script src="shared.js?v=1.0.0"></script>
+    <script src="event.js?v=1.0.0"></script>
 </body>
 </html>

@@ -3,50 +3,110 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AlphaBoss - Main Menu</title>
+    <title>AlphaBoss: a daily word roguelike</title>
+    <meta name="description" content="Spell words, beat the boss. A new seeded run every day, the same for everyone.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Monoton&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="menu.css">
+    <link rel="stylesheet" href="menu.css?v=1.0.0">
+    <link rel="stylesheet" href="common.css?v=1.0.0">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
 </head>
 <body>
-    <div class="menu-container">
-        <div class="title-container">
-            <div class="title-row">
+    <main class="menu-container">
+        <h1 class="title-container" aria-label="AlphaBoss">
+            <div class="title-row" aria-hidden="true">
                 <div class="title-tile">A</div>
                 <div class="title-tile">L</div>
                 <div class="title-tile">P</div>
                 <div class="title-tile">H</div>
                 <div class="title-tile">A</div>
             </div>
-            <div class="title-row">
+            <div class="title-row" aria-hidden="true">
                 <div class="title-tile">B</div>
                 <div class="title-tile">O</div>
                 <div class="title-tile">S</div>
                 <div class="title-tile">S</div>
             </div>
-        </div>
+        </h1>
+        <p class="tagline">Spell words. Beat the boss. 8 rounds.</p>
+
         <div class="menu-actions">
-            <button id="playBtn" class="menu-btn btn-play">PLAY</button>
-            <div class="menu-actions-row">
-                <button class="menu-btn btn-options">OPTIONS</button>
-                <button class="menu-btn btn-stats">STATS</button>
+            <button id="dailyBtn" class="menu-btn btn-daily" type="button">
+                <span class="menu-btn-main" id="dailyMain">DAILY</span>
+                <span class="menu-btn-sub" id="dailySub"></span>
+            </button>
+            <button id="finishOldDailyBtn" class="menu-link" type="button" hidden></button>
+            <button id="freeBtn" class="menu-btn btn-play" type="button">
+                <span class="menu-btn-main" id="freeMain">FREE PLAY</span>
+                <span class="menu-btn-sub" id="freeSub">A random run</span>
+            </button>
+            <button id="newFreeBtn" class="menu-link" type="button" hidden>START A NEW FREE RUN</button>
+            <div class="menu-actions-row three">
+                <button id="howBtn" class="menu-btn btn-how" type="button">HOW TO PLAY</button>
+                <button id="statsBtn" class="menu-btn btn-stats" type="button">STATS</button>
+                <button id="btnOptions" class="menu-btn btn-options" type="button">OPTIONS</button>
             </div>
         </div>
-    </div>
-    <script>
-        document.getElementById('playBtn').addEventListener('click', () => {
-            // Clear all data related to a run to ensure a fresh start.
-            localStorage.removeItem('alphaBossRound');
-            localStorage.removeItem('alphaBossMoney');
-            localStorage.removeItem('alphaBossUpgrades');
-            localStorage.removeItem('alphaBossMasterTileSet');
-            localStorage.removeItem('alphaBossPlayedBefore');
-            localStorage.removeItem('alphaBossRun'); // Clear the new run state object
+        <p class="next-daily" id="nextDaily" aria-live="off"></p>
+    </main>
 
-            // Navigate to the new between-rounds screen to start the run.
-            window.location.href = 'between-rounds.html';
-        });
-    </script>
+    <!-- Stats -->
+    <div class="modal-overlay" id="statsOverlay" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
+        <div class="menu-modal">
+            <button class="btn-close" type="button" data-close aria-label="Close stats">&times;</button>
+            <h2 class="menu-modal-title" id="statsTitle">DAILY STATS</h2>
+            <div class="stat-row" id="statNumbers"></div>
+            <h3 class="menu-modal-sub">HOW FAR YOU GOT</h3>
+            <div class="dist" id="statDist"></div>
+            <p class="menu-note" id="statsNote"></p>
+        </div>
+    </div>
+
+    <!-- How to play -->
+    <div class="modal-overlay" id="howOverlay" role="dialog" aria-modal="true" aria-labelledby="howTitle">
+        <div class="menu-modal how">
+            <button class="btn-close" type="button" data-close aria-label="Close how to play">&times;</button>
+            <h2 class="menu-modal-title" id="howTitle">HOW TO PLAY</h2>
+            <ol class="how-list">
+                <li><b>Spell a word</b> of 3 or more tiles from the 16 on the board. Tap tiles or type. <b>Q</b> plays as QU. A blank is any letter.</li>
+                <li><b>Score = Points × Mult × Length.</b> Points come from tile values. Words of 6+ tiles multiply: 6 is ×2, 7 is ×3, 8 is ×5, 9 is ×8.</li>
+                <li><b>Hit the target</b> before your 5 words run out. <b>Refresh</b> swaps the whole board for new tiles.</li>
+                <li>Every round is <b>Quiz, Event, Test, Event, Exam</b>. Each Exam has a <b>boss</b> with a rule that bends the game.</li>
+                <li>Win money. Spend it in the <b>shop</b> on Glyphs, which add Points and Mult, plus upgrades and new tiles.</li>
+                <li>Pass the <b>Final Exam</b> in round 8 to win.</li>
+            </ol>
+            <h3 class="menu-modal-sub">THE DAILY</h3>
+            <p class="menu-note">Everyone gets the same letters, bosses, shop and events. One try a day. Your recap grades each word against <b>AlphaBot</b>, which knows every word on every board.</p>
+            <ul class="how-tiles">
+                <li><span class="mini-tile booster">A</span> Booster: +10 points</li>
+                <li><span class="mini-tile mult">A<i>×</i></span> Multiplier: doubles the word's Mult</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Options -->
+    <div class="modal-overlay" id="optionsModalOverlay" role="dialog" aria-modal="true" aria-labelledby="optionsTitle">
+        <div class="menu-modal">
+            <button class="btn-close" id="btnCloseOptionsModal" type="button" aria-label="Close options">&times;</button>
+            <h2 class="menu-modal-title" id="optionsTitle">OPTIONS</h2>
+            <div class="option-row">
+                <label for="musicVolume">MUSIC</label>
+                <input type="range" id="musicVolume" min="0" max="1" step="0.05" value="0.3">
+            </div>
+            <div class="option-row">
+                <label for="sfxVolume">SOUNDS</label>
+                <input type="range" id="sfxVolume" min="0" max="1" step="0.05" value="0.7">
+            </div>
+            <p class="menu-note">AlphaBoss v1.0 · Word list: NWL2020 · Fonts by Daniel Linssen</p>
+        </div>
+    </div>
+
+    <script src="game-objects.js?v=1.0.0"></script>
+    <script src="definitions.js?v=1.0.0"></script>
+    <script src="rules.js?v=1.0.0"></script>
+    <script src="shared.js?v=1.0.0"></script>
+    <script src="menu.js?v=1.0.0"></script>
 </body>
 </html>

@@ -97,8 +97,8 @@ body {
     box-shadow: 0 4px 0 var(--shadow); 
 }
 .boss { 
-    display: none; 
-    grid-template-columns: 44px 1fr 23px; 
+    display: grid; 
+    grid-template-columns: 44px 1fr auto; 
     gap: 8px; 
     align-items: center; 
     margin-bottom: 4px;
@@ -1951,3 +1951,25 @@ button.pill:disabled {
     color: var(--accent-orange);
     text-shadow: 0 2px 0 var(--shadow);
 }
+
+/* --- 1.0: fit the whole stage on a phone screen --- */
+/* The board is sized from the viewport height so the word, the board and
+   PLAY fit together; the action bar stays pinned when they still don't. */
+.screen {
+    --grid-size: min(328px, calc(100vw - 32px), max(232px, calc(100vh - 580px)));
+    padding-bottom: 0;
+}
+@supports (height: 100svh) {
+    .screen { --grid-size: min(328px, calc(100vw - 32px), max(232px, calc(100svh - 580px))); }
+}
+.grid { width: var(--grid-size); justify-self: center; }
+.tile-content { font-size: calc(var(--grid-size) * 0.146); }
+.tile .val { font-size: max(12px, calc(var(--grid-size) * 0.055)); }
+.actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(to bottom, rgba(12, 16, 16, 0), #0c1010 40%);
+}
+.btn { font-size: clamp(14px, 5vw, 20px); }

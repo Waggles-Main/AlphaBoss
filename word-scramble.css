@@ -442,3 +442,11 @@ body {
 .dev-panel.minimized .dev-panel-header {
     margin-bottom: 0;
 }
+/* --- 1.0 --- */
+.timer-box .info-value.low { color: var(--accent-red); }
+.letter-box.missed { color: var(--accent-red); opacity: 0.8; }
+.scramble-giveup {
+    appearance: none; background: none; border: 0; cursor: pointer; margin: 8px auto 0;
+    font-family: m6x11plus, sans-serif; font-size: 12px; letter-spacing: 1px; color: #a3b3b7; text-decoration: underline;
+}
+.pool-tile { touch-action: manipulation; }

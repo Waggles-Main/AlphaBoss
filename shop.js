@@ -1,493 +1,234 @@
-document.addEventListener('DOMContentLoaded', () => {
-    const moneyValueEl = document.getElementById('shopMoney');
-    const shopScreenEl = document.querySelector('.shop-screen');
-    const itemsGridEl = document.getElementById('items-grid');
-    const upgradesGridEl = document.getElementById('upgrades-grid');
-    const grabBagsGridEl = document.getElementById('grabbags-grid');
-    const rerollBtn = document.querySelector('.btn-reroll');
+// The shop. Stock is rolled from the run's seed when the visit opens and saved,
+// so reloading or closing a pack never changes what's for sale.
+(() => {
+    const run = requireScreen('shop');
+    if (!run) return;
+    const shop = openShop(run);
+    saveRun(run);
 
-    const bagBtn = document.querySelector('.btn-bag');
+    const byId = id => document.getElementById(id);
+    const moneyEl = byId('shopMoney');
+    const rerollBtn = byId('btnReroll');
+    const itemOverlay = byId('itemOverlay');
+    const packOverlay = byId('packOpenOverlay');
+    let selected = null; // { kind, slot, id }
 
-    // Bag Modal Element Selectors
-    const bagModalOverlay = document.getElementById('bagModalOverlay');
-    const closeBagBtn = document.getElementById('btnCloseBagModal');
-    const bagGrid = document.getElementById('bagGrid');
-    const sortControls = document.querySelector('.sort-controls');
-    const tilesRemainingInfo = document.getElementById('tilesRemainingInfo');
+    const isFinalShop = run.round === FINAL_ROUND && run.stageIndex >= 3;
+    byId('shopSub').textContent = `ROUND ${run.round} · NEXT: ${isFinalExam(run.round, run.stageIndex) ? 'FINAL EXAM' : STAGES[run.stageIndex].label.toUpperCase()}`;
 
-    // Pack Opening Modal Element Selectors
-    const packOpenOverlay = document.getElementById('packOpenOverlay');
-    const packOpenTitle = document.getElementById('packOpenTitle');
-    const packOpenSubtitle = document.getElementById('packOpenSubtitle');
-    const packOpenGrid = document.getElementById('packOpenGrid');
-    const packOpenConfirmBtn = document.getElementById('packOpenConfirm');
-    const packOpenSkipBtn = document.getElementById('packOpenSkip');
+    // --- WHAT'S FOR SALE -----------------------------------------------------
 
-    const state = {
-        runState: {},
-        masterTileSet: [],
-        bagTiles: [],
-        currentBagSort: 'alpha',
-        shopItems: [],
-        shopUpgrades: [],
-        shopGrabBags: [],
-    };
-
-    function updateMoneyDisplay() {
-        moneyValueEl.textContent = `$${state.runState.money}`;
-    }
-
-    function updateRerollButton() {
-        const baseRerollCost = 5;
-        const rerollCost = Math.max(0, baseRerollCost - (state.runState.rerollCostModifier || 0));
-        rerollBtn.textContent = `REROLL $${rerollCost}`;
-        rerollBtn.disabled = state.runState.money < rerollCost;
-    }
-
-    function generateItemStock() {
-        const purchasedGlyphIds = new Set(state.runState.glyphs.map(g => g.id));
-        const itemPool = ALL_GLYPHS.filter(glyph => !purchasedGlyphIds.has(glyph.id));
-        shuffleArray(itemPool);
-        const itemSlots = state.runState.shopItemSlots || 2;
-        state.shopItems = itemPool.slice(0, itemSlots);
-    }
-
-    function generateUpgradeStock() {
-        const purchasedUpgradeIds = new Set(Object.keys(state.runState.upgrades));
-        const upgradePool = ALL_UPGRADES.filter(upgrade => {
-            if (purchasedUpgradeIds.has(upgrade.id)) return false;
-            return !upgrade.prerequisiteId || purchasedUpgradeIds.has(upgrade.prerequisiteId);
-        });
-        shuffleArray(upgradePool);
-        state.shopUpgrades = upgradePool.slice(0, 2);
-    }
-
-    function generateGrabBagStock() {
-        const grabBagPool = [...ALL_GRAB_BAGS];
-        shuffleArray(grabBagPool);
-        state.shopGrabBags = grabBagPool.slice(0, 2);
-    }
-
-    function generateShopStock(isReroll = false) {
-        // Generate items (always happens on initial load and reroll)
-        generateItemStock();
-
-        // Only generate upgrades and grab bags on the initial load, not on reroll
-        if (!isReroll) {
-            generateUpgradeStock();
-            generateGrabBagStock();
+    function itemFor(kind, id) {
+        if (kind === 'glyph') {
+            const info = glyphInfo({ id, state: new GLYPH_MAP[id]().initialState() }, run);
+            return { name: info.name, description: info.description, cost: info.purchaseCost, label: info.rarity.toUpperCase() + ' GLYPH', mark: glyphMark(id, info.name), rarity: info.rarity };
         }
-
-        renderShop();
-    }
-
-    function renderGlyphs() {
-        const slotsContainer = document.getElementById('glyphSlots');
-        const counterEl = document.getElementById('glyphCounter');
-        const maxSlots = 5; // Default number of glyph slots
-
-        slotsContainer.innerHTML = ''; // Clear existing slots
-
-        for (let i = 0; i < maxSlots; i++) {
-            const slot = document.createElement('div');
-            slot.className = 'glyph-slot';
-
-            const glyph = state.runState.glyphs[i];
-            if (glyph) {
-                slot.classList.add('filled');
-                slot.textContent = glyph.name.substring(0, 2).toUpperCase();
-                slot.dataset.glyphIndex = i; // Store index for selling
-            }
-            slotsContainer.appendChild(slot);
+        if (kind === 'upgrade') {
+            const u = ALL_UPGRADES.find(x => x.id === id);
+            return { name: u.name, description: u.description, cost: u.purchaseCost, label: 'UPGRADE', mark: '⇧' };
         }
-        counterEl.textContent = `${state.runState.glyphs.length}/${maxSlots}`;
+        const b = ALL_GRAB_BAGS.find(x => x.id === id);
+        return { name: b.name, description: b.description, cost: b.purchaseCost, label: 'GRAB BAG', mark: b.type === 'Glyph' ? '✦' : 'Aa' };
     }
 
-    function renderShop() {
-        renderSection(itemsGridEl, state.shopItems, 'item');
-        renderSection(upgradesGridEl, state.shopUpgrades, 'upgrade');
-        renderSection(grabBagsGridEl, state.shopGrabBags, 'grab-bag');
+    function blockReason(kind, slot, id) {
+        if (shop.sold.includes(`${kind}:${slot}`)) return 'SOLD';
+        const item = itemFor(kind, id);
+        if (!canAfford(run, item.cost)) return `NEED $${item.cost}`;
+        if (kind === 'glyph' && !canAddGlyph(run)) return 'NO FREE GLYPH SLOT';
+        if (kind === 'bag' && ALL_GRAB_BAGS.find(b => b.id === id).lootTable.itemType === 'Glyph' && !canAddGlyph(run)) return 'NO FREE GLYPH SLOT';
+        return null;
     }
 
-    function renderSection(gridEl, items, type) {
+    function renderSection(gridEl, kind, ids) {
         gridEl.innerHTML = '';
-        if (!items || items.length === 0) {
-            // Optionally, display a "Sold Out" message
+        if (!ids.length) {
+            gridEl.innerHTML = '<p class="shop-empty">Nothing left to buy here.</p>';
             return;
         }
+        ids.forEach((id, slot) => {
+            const item = itemFor(kind, id);
+            const sold = shop.sold.includes(`${kind}:${slot}`);
+            const el = document.createElement('button');
+            el.type = 'button';
+            el.className = `shop-item${sold ? ' purchased' : ''}${item.rarity ? ` rarity-${item.rarity.toLowerCase()}` : ''}`;
+            el.disabled = sold;
+            el.setAttribute('aria-label', sold ? `${item.name}, sold` : `${item.name}, $${item.cost}. ${item.description}`);
+            el.innerHTML = `
+                <div class="item-name">${escapeHtml(item.name)}</div>
+                <div class="item-graphic">${escapeHtml(item.mark)}</div>
+                <div class="item-price">${sold ? 'SOLD' : `$${item.cost}`}</div>`;
+            if (!sold) el.addEventListener('click', () => openItem(kind, slot, id));
+            gridEl.appendChild(el);
+        });
+    }
 
-        items.forEach(item => {
-            const itemEl = document.createElement('div');
-            itemEl.className = 'shop-item';
-            itemEl.dataset.id = item.id;
-            itemEl.dataset.cost = item.purchaseCost;
-            itemEl.dataset.tooltipTitle = item.name;
-            itemEl.dataset.tooltipText = item.description;
+    function render() {
+        moneyEl.textContent = formatMoney(run.money);
+        renderSection(byId('items-grid'), 'glyph', shop.glyphs);
+        renderSection(byId('upgrades-grid'), 'upgrade', shop.upgrades);
+        renderSection(byId('grabbags-grid'), 'bag', shop.bags);
+        const cost = rerollCost(run);
+        rerollBtn.textContent = `REROLL $${cost}`;
+        rerollBtn.disabled = !canAfford(run, cost);
+        renderGlyphTray(run);
+    }
 
-            // Check if this item has already been purchased
-            const isPurchased = state.runState.glyphs.some(g => g.id === item.id) || state.runState.upgrades[item.id];
+    // --- BUYING --------------------------------------------------------------
 
-            itemEl.innerHTML = `
-                <div class="item-name">${item.name}</div>
-                <div class="item-graphic">${item.name.substring(0, 2).toUpperCase()}</div>
-                <div class="item-price">${isPurchased ? 'OWNED' : `$${item.purchaseCost}`}</div>
-            `;
+    function openItem(kind, slot, id) {
+        const item = itemFor(kind, id);
+        selected = { kind, slot, id };
+        byId('itemMark').textContent = item.mark;
+        byId('itemMark').dataset.rarity = item.rarity || '';
+        byId('itemName').textContent = item.name;
+        byId('itemKind').textContent = item.label;
+        byId('itemDesc').innerHTML = colorizeTooltipText(escapeHtml(item.description));
+        const reason = blockReason(kind, slot, id);
+        const buy = byId('itemBuy');
+        buy.disabled = !!reason;
+        buy.textContent = reason || `BUY $${item.cost}`;
+        let why = '';
+        if (kind === 'glyph') why = `Sells back for $${new GLYPH_MAP[id]().sellPrice({})}.`;
+        if (kind === 'upgrade') why = 'Lasts the rest of the run.';
+        if (isFinalShop && kind === 'upgrade') why += ' Only the Final Exam is left.';
+        byId('itemWhy').textContent = why;
+        itemOverlay.style.display = 'flex';
+        (buy.disabled ? byId('itemCancel') : buy).focus();
+    }
 
-            if (isPurchased) {
-                itemEl.classList.add('purchased');
+    function closeItem() { itemOverlay.style.display = 'none'; selected = null; }
+
+    function buySelected() {
+        if (!selected) return;
+        const { kind, slot, id } = selected;
+        if (blockReason(kind, slot, id)) return;
+        const item = itemFor(kind, id);
+        addMoney(run, -item.cost);
+        shop.sold.push(`${kind}:${slot}`);
+        if (kind === 'glyph') addGlyph(run, id);
+        if (kind === 'upgrade') {
+            new UPGRADE_MAP[id]().onPurchase(run);
+            run.upgrades[id] = true;
+        }
+        closeItem();
+        if (kind === 'bag') {
+            openPack(run, id, slot);
+            saveRun(run);
+            playSound('success');
+            render();
+            showPack();
+            return;
+        }
+        saveRun(run);
+        playSound('success');
+        showToast(`${item.name.toUpperCase()} BOUGHT`, 'money');
+        render();
+    }
+
+    // --- GRAB BAGS -----------------------------------------------------------
+
+    function showPack() {
+        const pack = shop.pack;
+        if (!pack) return;
+        const bag = ALL_GRAB_BAGS.find(b => b.id === pack.bagId);
+        const isGlyph = bag.lootTable.itemType === 'Glyph';
+        const picks = Math.max(0, Math.min(pack.picks, pack.items.length));
+        const chosen = new Set();
+        byId('packOpenTitle').textContent = bag.name.toUpperCase();
+        byId('packOpenSubtitle').textContent = picks === pack.items.length ? `All ${picks} go in your ${isGlyph ? 'tray' : 'bag'}.` : `Choose ${picks} of ${pack.items.length}.`;
+        const grid = byId('packOpenGrid');
+        const detail = byId('packOpenDetail');
+        const confirmBtn = byId('packOpenConfirm');
+        grid.innerHTML = '';
+        detail.textContent = '';
+
+        const update = () => {
+            confirmBtn.textContent = `CONFIRM (${chosen.size}/${picks})`;
+            confirmBtn.disabled = chosen.size !== picks;
+        };
+
+        pack.items.forEach((item, i) => {
+            const el = document.createElement('button');
+            el.type = 'button';
+            el.className = 'pack-open-item';
+            let desc;
+            if (isGlyph) {
+                const info = glyphInfo({ id: item, state: new GLYPH_MAP[item]().initialState() }, run);
+                el.classList.add(`rarity-${info.rarity.toLowerCase()}`);
+                el.innerHTML = `<div class="item-name">${escapeHtml(info.name)}</div><div class="item-graphic">${escapeHtml(glyphMark(item, info.name))}</div>`;
+                desc = `${info.name}: ${info.description}`;
             } else {
-                itemEl.addEventListener('click', () => purchaseItem(item, itemEl));
+                const letter = item.letter === 'Q' ? 'Qu' : item.letter === '_' ? '' : item.letter;
+                el.innerHTML = `${letter}<span class="val">${item.value + item.mult}</span>`;
+                el.classList.add('pack-tile');
+                if (item.modifier === 'booster') el.classList.add('enhanced-booster');
+                if (item.modifier === 'multiplier') el.insertAdjacentHTML('beforeend', '<div class="mult-icon">×</div>');
+                desc = `${item.letter === '_' ? 'Blank (any letter)' : item.letter === 'Q' ? 'Q (plays as QU)' : item.letter}, ${item.value + item.mult} points${item.modifier === 'booster' ? ', Booster' : item.modifier === 'multiplier' ? ', Multiplier ×2' : ''}`;
             }
-
-            gridEl.appendChild(itemEl);
-        });
-    }
-
-    function purchaseItem(item, element) {
-        const cost = item.purchaseCost;
-        if (state.runState.money >= cost) {
-            // Check if the player has room for a new glyph
-            if (item instanceof Glyph && state.runState.glyphs.length >= 5) {
-                showError("NO ROOM");
-                shakeScreen();
-                return; // Stop the purchase
-            }
-
-            // 1. Deduct cost
-            state.runState.money -= cost;
-
-            // 2. Add item to player's state
-            if (item.type === 'Upgrade') {
-                const UpgradeClass = UPGRADE_MAP[item.id];
-                if (UpgradeClass) {
-                    const upgradeInstance = new UpgradeClass();
-                    upgradeInstance.onPurchase(state.runState); // Apply the effect
-                    state.runState.upgrades[item.id] = true; // Mark as purchased
+            el.setAttribute('aria-label', desc);
+            el.addEventListener('mouseenter', () => { detail.textContent = desc; });
+            el.addEventListener('focus', () => { detail.textContent = desc; });
+            el.addEventListener('click', () => {
+                detail.textContent = desc;
+                if (picks === pack.items.length) return;
+                if (chosen.has(i)) { chosen.delete(i); el.classList.remove('selected'); }
+                else if (chosen.size < picks) { chosen.add(i); el.classList.add('selected'); }
+                else if (picks === 1) {
+                    grid.querySelectorAll('.selected').forEach(x => x.classList.remove('selected'));
+                    chosen.clear(); chosen.add(i); el.classList.add('selected');
                 }
-            } else if (item instanceof GrabBag) {
-                // Handle Grab Bag purchase by opening the pack modal
-                openGrabBag(item);
-            } else { // It's a Glyph
-                const plainGlyphObject = {
-                    id: item.id,
-                    name: item.name,
-                    description: item.description,
-                    rarity: item.rarity,
-                    tags: item.tags,
-                    purchaseCost: item.purchaseCost,
-                    sellValue: item.sellValue,
-                };
-                state.runState.glyphs.push(plainGlyphObject);
-            }
-
-            // 3. Save the updated state
-            saveRunState(state.runState);
-
-            // 4. Update UI
-            updateMoneyDisplay();
-            updateRerollButton(); // Update reroll cost in case an upgrade was bought
-            renderGlyphs(); // Update the glyph display
-            element.classList.add('purchased');
-            element.querySelector('.item-price').textContent = 'OWNED';
-            
-            // Clone and replace to remove the event listener
-            element.replaceWith(element.cloneNode(true));
-        } else {
-            showError("NOT ENOUGH MONEY");
-            shakeScreen();
-        }
-    }
-
-    function rerollItems() {
-        const baseRerollCost = 5;
-        const rerollCost = Math.max(0, baseRerollCost - (state.runState.rerollCostModifier || 0));
-        if (state.runState.money >= rerollCost) {
-            state.runState.money -= rerollCost;
-            saveRunState(state.runState);
-            updateMoneyDisplay();
-            updateRerollButton(); // Re-check if the player can afford another reroll
-            generateShopStock(true); // Reroll only the items
-        } else {
-            showError("NOT ENOUGH MONEY");
-            shakeScreen();
-        }
-    }
-
-    function init() {
-        state.runState = getRunState();
-        
-        // Ensure glyphs array exists
-        if (!state.runState.glyphs) {
-            state.runState.glyphs = [];
-        }
-
-        // Load master tile set from the run state object
-        state.masterTileSet = state.runState.masterTileSet || [];
-
-        updateMoneyDisplay();
-        updateRerollButton();
-        renderGlyphs();
-        generateShopStock();
-
-        initializeGenericTooltips('.shop-main', '.shop-item'); // For hover tooltips on shop items
-        initGlyphInteractions(state.runState, saveRunState, () => {
-            renderGlyphs();
-            updateMoneyDisplay();
-        });
-        // Add event listeners
-        rerollBtn.addEventListener('click', rerollItems);
-        bagBtn.addEventListener('click', openBagModal);
-        closeBagBtn.addEventListener('click', closeBagModal);
-        bagModalOverlay.addEventListener('click', (e) => {
-            if (e.target === bagModalOverlay) closeBagModal();
-        });
-        sortControls.addEventListener('click', (e) => {
-            const sortBtn = e.target.closest('.sort-btn');
-            if (sortBtn && sortBtn.dataset.sort) {
-                sortBagTiles(sortBtn.dataset.sort);
-            }
-        });
-    }
-
-
-    // --- GRAB BAG (PACK OPENING) MODAL LOGIC ---
-
-    function generateLoot(grabBag) {
-        const loot = [];
-        let sourcePool = [];
-
-        // Determine the source pool based on the loot table
-        if (grabBag.lootTable.itemType === 'Glyph') {
-            const purchasedGlyphIds = new Set(state.runState.glyphs.map(g => g.id));
-            sourcePool = ALL_GLYPHS.filter(glyph => !purchasedGlyphIds.has(glyph.id));
-        }
-        // TODO: Add cases for Tarot, Spectral, etc.
-        else if (grabBag.lootTable.itemType === 'PlayingTile') {
-            // For tile bags, we generate new random tiles
-            for (let i = 0; i < grabBag.packSize; i++) {
-                const letter = TILE_DISTRIBUTION[Math.floor(Math.random() * TILE_DISTRIBUTION.length)];
-                loot.push(new Tile(letter));
-            }
-            return loot;
-        }
-
-        shuffleArray(sourcePool);
-        return sourcePool.slice(0, grabBag.packSize);
-    }
-
-    function openGrabBag(grabBag) {
-        shopScreenEl.style.display = 'none'; // Hide shop
-        packOpenOverlay.style.display = 'flex'; // Show modal
-
-        // 1. Set modal titles
-        packOpenTitle.textContent = grabBag.name;
-        packOpenSubtitle.textContent = grabBag.description;
-
-        // 2. Generate and display loot
-        const lootItems = generateLoot(grabBag);
-        let selectedItems = [];
-
-        packOpenGrid.innerHTML = '';
-        lootItems.forEach(item => {
-            const itemEl = document.createElement('div');
-            itemEl.className = 'pack-open-item';
-            itemEl.dataset.itemId = item.id;
-
-            // Customize display based on item type
-            if (item instanceof Tile) {
-                const displayLetter = item.letter === 'Q' ? 'Qu' : item.letter;
-                itemEl.innerHTML = `${displayLetter}<span class="val">${item.value}</span>`;
-                itemEl.style.fontFamily = 'm6x11plus';
-                itemEl.style.fontSize = '36px';
-            } else { // Glyphs, Upgrades, etc.
-                itemEl.innerHTML = `
-                    <div class="item-name">${item.name}</div>
-                    <div class="item-graphic">${item.name.substring(0, 2).toUpperCase()}</div>
-                `;
-            }
-
-            itemEl.addEventListener('click', () => {
-                if (selectedItems.includes(item)) {
-                    selectedItems = selectedItems.filter(i => i !== item);
-                    itemEl.classList.remove('selected');
-                } else {
-                    if (selectedItems.length < grabBag.picks) {
-                        selectedItems.push(item);
-                        itemEl.classList.add('selected');
-                    }
-                }
-                packOpenConfirmBtn.textContent = `CONFIRM (${selectedItems.length}/${grabBag.picks})`;
-                packOpenConfirmBtn.disabled = selectedItems.length !== grabBag.picks;
+                update();
             });
-            packOpenGrid.appendChild(itemEl);
+            if (picks === pack.items.length) { chosen.add(i); el.classList.add('selected'); }
+            grid.appendChild(el);
         });
-        
-        // 3. Set up action buttons
-        packOpenConfirmBtn.textContent = `CONFIRM (0/${grabBag.picks})`;
-        packOpenConfirmBtn.disabled = true;
+        update();
 
-        packOpenConfirmBtn.onclick = () => {
-            // Add selected items to the player's state
-            selectedItems.forEach(item => {
-                if (item instanceof Tile) {
-                    state.runState.masterTileSet.push(item);
-                } else if (item instanceof Glyph) {
-                    const plainGlyphObject = {
-                        id: item.id,
-                        name: item.name,
-                        description: item.description,
-                        rarity: item.rarity,
-                        tags: item.tags,
-                        purchaseCost: item.purchaseCost,
-                        sellValue: item.sellValue,
-                    };
-                    state.runState.glyphs.push(plainGlyphObject);
-                }
+        confirmBtn.onclick = () => {
+            [...chosen].sort((a, b) => a - b).forEach(i => {
+                const item = pack.items[i];
+                if (isGlyph) addGlyph(run, item);
+                else addTileToBag(run, item);
             });
-            saveRunState(state.runState);
-            closePackOpenModal();
-            renderGlyphs(); // Update glyph display after adding new ones
+            closePack();
+            showToast(isGlyph ? 'GLYPH ADDED' : `${chosen.size} TILE${chosen.size === 1 ? '' : 'S'} ADDED TO YOUR BAG`, 'money');
         };
-
-        packOpenSkipBtn.onclick = () => {
-            closePackOpenModal();
+        byId('packOpenSkip').onclick = () => {
+            if (chosen.size && picks !== pack.items.length && !confirm('Skip and take nothing from this bag?')) return;
+            closePack();
         };
+        packOverlay.style.display = 'flex';
+        (picks === pack.items.length ? confirmBtn : grid.querySelector('button')).focus();
     }
 
-    function closePackOpenModal() {
-        packOpenOverlay.style.display = 'none';
-        shopScreenEl.style.display = 'flex';
-        generateShopStock(); // Refresh shop to remove the purchased grab bag
+    function closePack() {
+        shop.pack = null;
+        saveRun(run);
+        packOverlay.style.display = 'none';
+        render();
     }
 
-    // --- BAG MODAL FUNCTIONS ---
-    function openBagModal() {
-        if (tilesRemainingInfo) {
-            // In the shop, all tiles are available for the next round.
-            tilesRemainingInfo.textContent = `Tiles remaining: ${state.masterTileSet.length}`;
-        }
+    // --- WIRING --------------------------------------------------------------
 
-        // In the shop, all tiles are considered available for the next round.
-        state.bagTiles = state.masterTileSet.map(tile => ({
-            ...tile,
-            isAvailable: true
-        }));
+    rerollBtn.addEventListener('click', () => {
+        if (!rerollShop(run)) { showToast('NOT ENOUGH MONEY', 'error'); return; }
+        saveRun(run);
+        playSound('button');
+        render();
+    });
+    byId('itemBuy').addEventListener('click', buySelected);
+    byId('itemCancel').addEventListener('click', closeItem);
+    itemOverlay.addEventListener('click', e => { if (e.target === itemOverlay) closeItem(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeItem(); });
+    byId('btnContinue').addEventListener('click', () => {
+        run.shop = null;
+        goToScreen(run, 'map');
+    });
 
-        // Render purchased upgrades
-        const upgradesGrid = document.getElementById('bagUpgradesGrid');
-        upgradesGrid.innerHTML = '';
-        const purchasedUpgradeIds = Object.keys(state.runState.upgrades);
-        if (purchasedUpgradeIds.length > 0) {
-            purchasedUpgradeIds.forEach(upgradeId => {
-                const upgradeDef = ALL_UPGRADES.find(u => u.id === upgradeId);
-                if (upgradeDef) {
-                    const upgradeEl = document.createElement('div');
-                    upgradeEl.className = 'bag-upgrade-item';
-                    upgradeEl.textContent = upgradeDef.name;
-                    upgradesGrid.appendChild(upgradeEl);
-                }
-            });
-        } else {
-            const emptyText = document.createElement('p');
-            emptyText.className = 'bag-empty-text';
-            emptyText.textContent = 'No upgrades purchased';
-            upgradesGrid.appendChild(emptyText);
-        }
-
-        sortBagTiles(state.currentBagSort, false); // Sort without re-rendering
-        renderBagTiles();
-        bagModalOverlay.style.display = 'flex';
-    }
-
-    function closeBagModal() {
-        bagModalOverlay.style.display = 'none';
-    }
-
-    function sortBagTiles(sortBy, shouldRender = true) {
-        state.currentBagSort = sortBy;
-
-        document.querySelectorAll('.sort-btn').forEach(btn => {
-            btn.classList.toggle('active', btn.dataset.sort === sortBy);
-        });
-
-        if (sortBy === 'alpha') {
-            state.bagTiles.sort((a, b) => a.letter.localeCompare(b.letter));
-        } else if (sortBy === 'value') {
-            // Sort by value descending, then alphabetically for ties
-            state.bagTiles.sort((a, b) => {
-                return (b.value + b.mult) - (a.value + a.mult) || a.letter.localeCompare(b.letter);
-            });
-        } else if (sortBy === 'type') {
-            // Define a sort order for modifiers
-            const MODIFIER_SORT_ORDER = {
-                'multiplier': 3,
-                'booster': 2,
-            };
-            state.bagTiles.sort((a, b) => {
-                const aOrder = MODIFIER_SORT_ORDER[a.modifier] || 1;
-                const bOrder = MODIFIER_SORT_ORDER[b.modifier] || 1;
-                return bOrder - aOrder || a.letter.localeCompare(b.letter);
-            });
-        }
-
-        if (shouldRender) {
-            renderBagTiles();
-        }
-    }
-
-    function renderBagTiles() {
-        bagGrid.innerHTML = '';
-        state.bagTiles.forEach(tileObject => {
-            const tile = document.createElement('div');
-            tile.className = 'bag-tile';
-            if (!tileObject.isAvailable) {
-                tile.classList.add('used');
-            }
-
-            const displayLetter = tileObject.letter === 'Q' ? 'Qu' : tileObject.letter === '_' ? '' : tileObject.letter;
-            const displayValue = tileObject.value + tileObject.mult;
-            tile.innerHTML = `${displayLetter}<span class="val">${displayValue}</span>`;
-
-            if (tileObject.modifier === 'booster') {
-                tile.classList.add('enhanced-booster');
-            } else if (tileObject.modifier === 'multiplier') {
-                const multIcon = document.createElement('div');
-                multIcon.className = 'mult-icon';
-                multIcon.textContent = '×';
-                tile.appendChild(multIcon);
-            }
-
-            bagGrid.appendChild(tile);
-        });
-    }
-
-    function showError(message) {
-        const errorEl = document.createElement('div');
-        errorEl.className = 'error-message';
-        errorEl.textContent = message;
-        errorEl.style.animation = 'errorShake 0.5s ease-in-out';
-        document.body.appendChild(errorEl);
-        // Assuming sounds are loaded and available
-        // if (sounds.error) sounds.error.play();
-        setTimeout(() => { errorEl.remove(); }, 2000);
-    }
-
-    function shakeScreen() {
-        const screen = document.querySelector('.shop-screen');
-        if (screen) {
-            screen.style.animation = 'screenShake 0.5s ease-in-out';
-            setTimeout(() => { screen.style.animation = ''; }, 500);
-        }
-    }
-
-    // --- UTILITIES ---
-    function shuffleArray(array) {
-        for (let i = array.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [array[i], array[j]] = [array[j], array[i]];
-        }
-    }
-
-    // Initialize the shop
-    init();
-});
+    initBagModal(() => run);
+    initGlyphInteractions(() => run, render);
+    unlockAudioOnce();
+    render();
+    if (shop.pack) showPack(); // a pack was open when the page closed
+})();

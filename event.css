@@ -121,3 +121,9 @@ body {
 .btn-scramble {
     background-color: var(--accent-blue);
 }
+/* --- 1.0 --- */
+.event-choice-btn { flex-direction: column; gap: 4px; }
+.choice-name { font-family: m5x7, sans-serif; font-size: 36px; line-height: 1; }
+.choice-desc { font-family: m5x7, sans-serif; font-size: 22px; line-height: 1; opacity: 0.92; }
+.reward-tag { font-size: 22px; }
+.event-money { color: var(--accent-orange); }

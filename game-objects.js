@@ -31,15 +31,32 @@ class Glyph {
         this.sellValue = sellValue;
     }
 
-    // --- Interaction Methods (to be implemented by subclasses) ---
-    onScoring(gameState, handInfo) { console.log(`${this.name} onScoring triggered.`); }
-    onTilePlayed(gameState, tile) { console.log(`${this.name} onTilePlayed triggered.`); }
-    onHandPlayed(gameState, handInfo) { console.log(`${this.name} onHandPlayed triggered.`); }
-    onBlindComplete(gameState, blindInfo) { console.log(`${this.name} onBlindComplete triggered.`); }
-    onRoundStart(gameState) { console.log(`${this.name} onRoundStart triggered.`); }
-    onTilePurchased(gameState, item) { console.log(`${this.name} onTilePurchased triggered.`); }
-    onTileSold(gameState, item) { console.log(`${this.name} onTileSold triggered.`); }
-    onDestroy(gameState) { console.log(`${this.name} onDestroy triggered.`); }
+    // --- Interaction Methods (overridden by subclasses) ---
+    // rules.js calls each hook at its moment and passes the glyph's own saved
+    // state object as the last argument. Glyphs are rebuilt from saved data on
+    // every call, so anything a glyph must remember lives in that state object,
+    // never on `this`. A hook may return { money, destroy, message }.
+    //   onScoring(run, handInfo, state)        every score preview and every played word; must not change state
+    //   onTilePlayed(run, tile, state)         once per tile of an accepted word
+    //   onHandPlayed(run, wordInfo, state)     once per accepted word, after it scores
+    //   onRefresh(run, info, state)            each time the board is refreshed
+    //   onBlindComplete(run, stageInfo, state) after a won Quiz, Test or Exam
+    //   onRoundStart(run, info, state)         when a new round begins
+    //   onTilePurchased(run, tile, state)      each tile added to the bag from the shop
+    //   onTileSold(run, tile, state)           not called: tiles can't be sold yet
+    //   onDestroy(run, info, state)            when this glyph is sold or dissolves
+    initialState() { return {}; }
+    describe(run, state) { return this.description; }
+    sellPrice(state) { return this.sellValue + ((state && state.extraSell) || 0); }
+    onScoring(gameState, handInfo, state) { return null; }
+    onTilePlayed(gameState, tile, state) { return null; }
+    onHandPlayed(gameState, handInfo, state) { return null; }
+    onRefresh(gameState, info, state) { return null; }
+    onBlindComplete(gameState, blindInfo, state) { return null; }
+    onRoundStart(gameState, info, state) { return null; }
+    onTilePurchased(gameState, item, state) { return null; }
+    onTileSold(gameState, item, state) { return null; }
+    onDestroy(gameState, info, state) { return null; }
 
     /**
      * Sets the edition of the glyph, which can provide a special bonus.
@@ -88,7 +105,6 @@ class Consumable {
      */
     canUse(gameState, target) {
         // Example logic: can be overridden by subclasses
-        console.log(`Checking if ${this.name} can be used.`);
         return true;
     }
 
@@ -98,12 +114,8 @@ class Consumable {
      * @param {any} target - The target of the consumable.
      */
     use(gameState, target) {
-        if (this.canUse(gameState, target)) {
-            console.log(`Using ${this.name}. Effect: ${this.effect.type}`);
-            // Logic to apply this.effect.details would go here.
-        } else {
-            console.log(`Cannot use ${this.name} on the specified target.`);
-        }
+        // Not wired up in 1.0: no consumable is sold yet.
+        return this.canUse(gameState, target);
     }
 }
 
@@ -156,7 +168,6 @@ class GrabBag {
 
     // --- Interaction Methods ---
     onOpen(gameState) {
-        console.log(`Opening ${this.name}.`);
         // This method will be responsible for generating loot and showing the selection modal.
     }
 }
@@ -181,28 +192,48 @@ const TILE_VALUES = {
     _: 0
 };
 
+// How often a new tile carries an enhancement, by where the tile comes from.
+// The starting bag is rolled once per run. Grab-bag tiles roll higher so a
+// paid pack beats the bag average. Tests set these to 0 or 1 to pin a result.
+const TILE_MODIFIER_ODDS = {
+    start: { booster: 0.15, multiplier: 0.10 },
+    shop:  { booster: 0.30, multiplier: 0.20 },
+};
+
 class Tile {
-    constructor(letter, index = null) {
-        this.id = `tile-${index ?? 'pool'}-${Date.now()}-${Math.random()}`; // Unique ID for the tile instance
+    /**
+     * @param {string} letter - 'A' to 'Z', or '_' for a blank.
+     * @param {number|null} index - Board slot, if any.
+     * @param {object} [options]
+     * @param {string} [options.id] - Stable id. Seeded runs pass 't0', 't1', ...
+     * @param {number} [options.roll] - A number in [0, 1) that picks the modifier.
+     *        Seeded runs pass one; without it the roll is Math.random().
+     * @param {object} [options.odds] - { booster, multiplier }. Defaults to TILE_MODIFIER_ODDS.start.
+     */
+    constructor(letter, index = null, options = {}) {
+        this.id = options.id || `tile-${index ?? 'pool'}-${Date.now()}-${Math.random()}`;
         this.index = index;
         this.letter = letter;
         this.value = TILE_VALUES[letter] || 0; // Base point value
-        this.mult = 0;                         // Additive bonus (e.g., +5 from a booster)
-        this.mult_mult = 1;                    // Multiplicative bonus (not used yet, but available)
-        this.type = null;                      // 'enhancement', 'seal', etc.
-        this.modifier = null;                  // 'booster', 'steel', etc.
+        this.mult = 0;                         // Points added by a Booster (+10)
+        this.mult_mult = 1;                    // A Multiplier tile doubles the whole word's Mult
+        this.bonus = 0;                        // Permanent points gained in play (the Annotator and Coda glyphs)
+        this.type = null;                      // 'enhancement'
+        this.modifier = null;                  // 'booster' or 'multiplier'
 
-        // --- MODIFIER ASSIGNMENT ---
-        // Placeholder for modifier logic. Here, we'll give a 15% chance for a tile to be Enhanced.
-        const rand = Math.random();
-        if (rand < 0.15) { // 15% chance for a Booster
+        // --- MODIFIER ROLL ---
+        // Blanks never roll: a blank scores 0, so an enhancement on one would be invisible.
+        if (letter === '_') return;
+        const odds = options.odds || TILE_MODIFIER_ODDS.start;
+        const roll = typeof options.roll === 'number' ? options.roll : Math.random();
+        if (roll < odds.booster) {
             this.type = 'enhancement';
             this.modifier = 'booster';
-            this.mult = 10; // Booster adds +10 to the tile's score contribution
-        } else if (rand < 0.25) { // Next 10% chance for a Multiplier
+            this.mult = 10;
+        } else if (roll < odds.booster + odds.multiplier) {
             this.type = 'enhancement';
             this.modifier = 'multiplier';
-            this.mult_mult = 2; // Multiplies the tile's contribution by 2
+            this.mult_mult = 2;
         }
     }
 }
@@ -218,13 +249,15 @@ class Boss {
      * @param {string} config.id - Unique identifier.
      * @param {string} config.name - e.g., "The Wall".
      * @param {string} config.description - Explains the boss's effect.
-     * @param {number} config.ante - The difficulty tier.
+     * @param {number} config.minRound - Earliest round the boss can appear.
+     * @param {boolean} config.final - True for Final Exam bosses.
      * @param {object} config.effect - Defines the specific alteration.
      */
-    constructor({ id, name, description, ante, effect }) {
+    constructor({ id, name, description, minRound = 1, final = false, effect }) {
         // Metadata
         this.id = id;
-        this.ante = ante;
+        this.minRound = minRound; // Earliest round this boss can be drawn for
+        this.final = final;       // Final Exam bosses appear only in round 8
 
         // Attributes
         this.name = name;
@@ -235,12 +268,10 @@ class Boss {
     }
 
     applyEffect(gameState) {
-        console.log(`Applying effect for boss: ${this.name}`);
         gameState.activeBossEffect = this.effect;
     }
 
     removeEffect(gameState) {
-        console.log(`Removing effect for boss: ${this.name}`);
         delete gameState.activeBossEffect;
     }
 }
@@ -279,7 +310,6 @@ class TileModifier {
      * @param {object} tile - The tile this modifier is being added to.
      */
     onAdded(tile) {
-        console.log(`${this.name} modifier added to tile ${tile.id}.`);
     }
 
     /**
@@ -288,7 +318,6 @@ class TileModifier {
      * @param {object} handInfo - Information about the hand being scored.
      */
     onScoring(tile, handInfo) {
-        console.log(`${this.name} onScoring triggered for tile ${tile.id}.`);
     }
 
     /**
@@ -297,7 +326,6 @@ class TileModifier {
      * @param {object} gameState - The current state of the game.
      */
     onHold(tile, gameState) {
-        console.log(`${this.name} onHold triggered for tile ${tile.id}.`);
     }
 
     /**
@@ -306,7 +334,6 @@ class TileModifier {
      * @param {object} gameState - The current state of the game.
      */
     onDiscard(tile, gameState) {
-        console.log(`${this.name} onDiscard triggered for tile ${tile.id}.`);
     }
 
     /**
@@ -315,6 +342,5 @@ class TileModifier {
      * @param {object} gameState - The current state of the game.
      */
     onDestroy(tile, gameState) {
-        console.log(`${this.name} onDestroy triggered for tile ${tile.id}.`);
     }
 }

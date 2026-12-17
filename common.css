@@ -1,0 +1,182 @@
+/* Shared by every page: loading card, toasts, focus rings, small badges.
+   Page stylesheets load first; this file only adds, it doesn't restyle. */
+
+.ab-loading {
+    position: fixed;
+    inset: 0;
+    z-index: 20000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(8, 12, 12, 0.82);
+}
+.ab-loading-card {
+    background: #2e3a3c;
+    color: #e8f2f3;
+    border-radius: 16px;
+    padding: 24px 28px;
+    max-width: 320px;
+    text-align: center;
+    box-shadow: 0 6px 0 rgba(0, 0, 0, 0.5);
+}
+.ab-loading-text { font-family: m6x11plus, sans-serif; font-size: 22px; letter-spacing: 1px; }
+.ab-loading-sub { font-family: m5x7, sans-serif; font-size: 22px; color: #a3b3b7; margin: 10px 0 16px; }
+.ab-loading-retry {
+    appearance: none;
+    border: 0;
+    border-radius: 12px;
+    padding: 10px 22px;
+    background: #1f8df2;
+    color: #fff;
+    font-family: m6x11plus, sans-serif;
+    font-size: 20px;
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.5);
+    cursor: pointer;
+}
+
+.ab-toast-host {
+    position: fixed;
+    left: 50%;
+    top: 18%;
+    transform: translateX(-50%);
+    z-index: 15000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    pointer-events: none;
+}
+.ab-toast {
+    font-family: m6x11plus, sans-serif;
+    font-size: 20px;
+    padding: 6px 14px;
+    border-radius: 10px;
+    background: #2e3a3c;
+    color: #fff;
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.5);
+    animation: ab-toast 2.2s ease-out forwards;
+}
+.ab-toast-money { background: #fd8c1f; }
+.ab-toast-error { background: #ff5f4f; }
+@keyframes ab-toast {
+    0% { opacity: 0; transform: translateY(8px); }
+    10% { opacity: 1; transform: translateY(0); }
+    80% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(-16px); }
+}
+
+/* Keyboard focus is always visible. */
+button:focus-visible, a:focus-visible, input:focus-visible, [role="button"]:focus-visible {
+    outline: 3px solid #fd8c1f;
+    outline-offset: 2px;
+}
+
+/* Board tiles are buttons now; strip the browser's button look. */
+button.tile {
+    appearance: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+button.tile:disabled { cursor: default; }
+.tile.empty .tile-animator { opacity: 0.15; box-shadow: none; }
+.grid.short-board { aspect-ratio: 4 / 3; }
+
+/* The Capital's pinned first letter, Stuck Key's tile, blotted tiles. */
+.chip.chip-capital { background: #7a73bb; color: #fff; cursor: default; }
+.chip.chip-stuck { box-shadow: 0 0 0 3px #ff5f4f inset; }
+.chip.chip-blotted { background: #757575; color: #424242; }
+
+.word-preview {
+    min-height: 22px;
+    text-align: center;
+    font-family: m6x11plus, sans-serif;
+    font-size: 20px;
+    letter-spacing: 2px;
+    color: #a3b3b7;
+}
+.word-preview.valid { color: #56a67a; }
+
+.boss-rule {
+    margin: 6px 0 0;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: rgba(255, 95, 79, 0.18);
+    border: 1px solid rgba(255, 95, 79, 0.5);
+    font-family: m5x7, sans-serif;
+    font-size: 20px;
+    line-height: 1;
+    color: #ffd9d4;
+    text-align: center;
+}
+.boss-rule strong { font-family: m6x11plus, sans-serif; font-weight: normal; color: #ff5f4f; margin-right: 4px; }
+
+.mode-badge {
+    display: inline-block;
+    font-family: m6x11plus, sans-serif;
+    font-size: 13px;
+    letter-spacing: 1px;
+    padding: 2px 8px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.1);
+    color: #a3b3b7;
+}
+
+.help-btn {
+    appearance: none;
+    border: 0;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12);
+    color: #e8f2f3;
+    font-family: m6x11plus, sans-serif;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+/* Glyph tray: rarity and the boss block. */
+button.glyph-slot { appearance: none; font-family: m6x11plus, sans-serif; color: #fff; padding: 0; }
+button.glyph-slot.filled { cursor: pointer; }
+.glyph-slot.rarity-uncommon { background-color: #56a67a; }
+.glyph-slot.rarity-rare { background-color: #b05cd6; }
+.glyph-slot.blocked { opacity: 0.35; text-decoration: line-through; }
+.glyph-tooltip-rarity[data-rarity="Uncommon"] { color: #56a67a; }
+.glyph-tooltip-rarity[data-rarity="Rare"] { color: #b05cd6; }
+
+.btn-play.ready { filter: brightness(1.15); }
+.btn:disabled, .pill:disabled { opacity: 0.55; cursor: default; }
+
+.dev-panel[hidden] { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    .ab-toast { animation: none !important; }
+}
+
+.sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+.round-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+}
+.option-link {
+    font-family: m6x11plus, sans-serif;
+    font-size: 18px;
+    color: #fd8c1f;
+    text-decoration: none;
+}
+.option-note { font-family: m5x7, sans-serif; font-size: 18px; color: #a3b3b7; }
+
+.tooltip-value-color { color: #1f8df2; }
+.tooltip-mult-color { color: #ff5f4f; }
+.tooltip-mult-mult-color { color: #9d96e0; }
+.tooltip-money-color { color: #fd8c1f; }
+
+/* An unopened glyph tooltip is invisible; it must not take clicks either. */
+.glyph-action-tooltip:not(.visible) { pointer-events: none; visibility: hidden; }

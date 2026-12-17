@@ -3,9 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>AlphaBoss - Gameplay</title>
-    <link rel="stylesheet" href="gameplay.css">
+    <title>AlphaBoss</title>
+    <link rel="stylesheet" href="gameplay.css?v=1.0.0">
+    <link rel="stylesheet" href="common.css?v=1.0.0">
     <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
 </head>
 <body>
     <!-- Elements for the background cursor effect -->
@@ -15,8 +17,12 @@
     <main class="screen">
         <!-- Round Information -->
         <section class="round-info">
+            <div class="round-meta">
+                <span class="mode-badge" id="modeBadge">FREE PLAY</span>
+                <button class="help-btn" id="btnHelp" type="button" aria-label="How to play">?</button>
+            </div>
             <div class="boss">
-                <div class="boss-portrait" aria-label="Boss portrait">
+                <div class="boss-portrait" aria-hidden="true">
                     <div class="googly-eyes">
                         <div class="eye">
                             <div class="pupil"></div>
@@ -27,7 +33,7 @@
                     </div>
                 </div>
                 <div class="boss-dialog" aria-live="polite">
-                    <span class="dialog-line">{Boss flavor text}</span>
+                    <span class="dialog-line"></span>
                 </div>
                 <div class="round-indicator">
                     <div class="round-label">ROUND</div>
@@ -35,17 +41,18 @@
                     <div class="stage-indicator" id="stageIndicator">QUIZ</div>
                 </div>
             </div>
+            <p class="boss-rule" id="bossRule" hidden></p>
             <div class="scores">
                 <div class="round-score">
-                    <div class="score-label">ROUND SCORE</div>
-                    <div class="score-value" id="roundScore">50</div>
+                    <div class="score-label">SCORE</div>
+                    <div class="score-value" id="roundScore">0</div>
                 </div>
-                <div class="progress">
+                <div class="progress" aria-hidden="true">
                     <div class="bar"><span id="progressBar"></span></div>
                 </div>
                 <div class="target">
-                    <div class="target-label">SCORE AT LEAST</div>
-                    <div class="target-value" id="targetScore">450</div>
+                    <div class="target-label">TARGET</div>
+                    <div class="target-value" id="targetScore">0</div>
                 </div>
             </div>
         </section>
@@ -56,7 +63,7 @@
                 <div class="pill-label">WORDS</div>
                 <div class="pill-value" id="wordsRemaining">5</div>
             </div>
-            <button class="pill" id="btnRefreshBoard">
+            <button class="pill" id="btnRefreshBoard" type="button" aria-label="Refresh the whole board">
                 <div class="pill-label">REFRESH</div>
                 <div class="pill-value" id="discards">5</div>
             </button>
@@ -67,27 +74,25 @@
         </section>
 
         <!-- Glyphs Display Area -->
-        <section class="glyphs-section" id="glyphsSection">
-            <div class="glyph-slots" id="glyphSlots">
-                <!-- Glyphs will be rendered here by JS -->
-            </div>
+        <section class="glyphs-section" id="glyphsSection" aria-label="Your glyphs">
+            <div class="glyph-slots" id="glyphSlots"></div>
             <div class="glyph-counter" id="glyphCounter">0/5</div>
         </section>
 
         <!-- Scoring Area -->
         <section class="scoring">
-            <div class="chips" id="playedTilesArea"></div>
-            <!-- New Score Calculation Breakdown -->
-            <div class="score-calculation">
-                <div class="calc-box value-box">
+            <div class="chips" id="playedTilesArea" aria-label="Your word"></div>
+            <div class="word-preview" id="wordPreview" aria-live="polite"></div>
+            <div class="score-calculation" aria-label="Points times mult times length">
+                <div class="calc-box value-box" title="Points">
                     <span class="calc-value" id="calcValue">0</span>
                 </div>
                 <span class="calc-operator">×</span>
-                <div class="calc-box mult-box">
-                    <span class="calc-value" id="calcMult">1.0x</span>
+                <div class="calc-box mult-box" title="Mult">
+                    <span class="calc-value" id="calcMult">1x</span>
                 </div>
                 <span class="calc-operator">×</span>
-                <div class="calc-box mult-mult-box">
+                <div class="calc-box mult-mult-box" title="Word length">
                     <span class="calc-value" id="calcMultMult">1x</span>
                 </div>
                 <span class="calc-operator">=</span>
@@ -96,25 +101,23 @@
         </section>
 
         <!-- Playable Grid -->
-        <section class="grid" id="tileGrid" aria-label="Letter grid">
-            <!-- 16 tiles generated by JS -->
-        </section>
+        <section class="grid" id="tileGrid" aria-label="Letter tiles. Type letters to pick, Enter to play, Backspace to undo, Escape to clear."></section>
 
         <!-- Actions -->
         <section class="actions">
-            <button class="btn btn-clear" id="btnClear">CLEAR</button>
-            <button class="btn btn-secondary" id="btnOptions">OPTIONS</button>
-            <button class="btn btn-secondary" id="btnBag">BAG</button>
-            <button class="btn btn-play" id="btnPlay">PLAY</button>
+            <button class="btn btn-clear" id="btnClear" type="button">CLEAR</button>
+            <button class="btn btn-secondary" id="btnOptions" type="button">OPTIONS</button>
+            <button class="btn btn-secondary" id="btnBag" type="button">BAG</button>
+            <button class="btn btn-play" id="btnPlay" type="button">PLAY</button>
         </section>
     </main>
 
-    <div class="modal-overlay" id="bagModalOverlay">
+    <div class="modal-overlay" id="bagModalOverlay" role="dialog" aria-modal="true" aria-labelledby="bagTitle">
       <div class="bag-modal">
-        <button class="btn-close" id="btnCloseBagModal" aria-label="Close bag view">&times;</button>
-        <h2 class="bag-title">BAG</h2>
+        <button class="btn-close" id="btnCloseBagModal" type="button" aria-label="Close bag view">&times;</button>
+        <h2 class="bag-title" id="bagTitle">BAG</h2>
         <div class="bag-info">
-            <span id="tilesRemainingInfo">Tiles remaining: 0</span>
+            <span id="tilesRemainingInfo"></span>
         </div>
         <div class="bag-upgrades">
             <h3 class="bag-section-title">UPGRADES</h3>
@@ -123,23 +126,22 @@
         <div class="sort-container">
           <span class="sort-label">SORT</span>
           <div class="sort-controls">
-            <button class="sort-btn active" id="sortAZ" data-sort="alpha">A-Z</button>
-            <button class="sort-btn" id="sortType" data-sort="type">TYPE</button>
-            <button class="sort-btn" id="sortValue" data-sort="value">VALUE</button>
+            <button class="sort-btn active" type="button" data-sort="alpha">A-Z</button>
+            <button class="sort-btn" type="button" data-sort="type">TYPE</button>
+            <button class="sort-btn" type="button" data-sort="value">VALUE</button>
           </div>
         </div>
         <div class="bag-grid-container">
-            <div class="bag-grid" id="bagGrid">
-                </div>
+            <div class="bag-grid" id="bagGrid"></div>
         </div>
       </div>
     </div>
 
     <!-- Options Modal -->
-    <div class="modal-overlay" id="optionsModalOverlay">
+    <div class="modal-overlay" id="optionsModalOverlay" role="dialog" aria-modal="true" aria-labelledby="optionsTitle">
         <div class="options-modal">
-            <button class="btn-close" id="btnCloseOptionsModal" aria-label="Close options">&times;</button>
-            <h2 class="options-title">OPTIONS</h2>
+            <button class="btn-close" id="btnCloseOptionsModal" type="button" aria-label="Close options">&times;</button>
+            <h2 class="options-title" id="optionsTitle">OPTIONS</h2>
             <div class="options-content">
                 <div class="option-row">
                     <label for="musicVolume" class="option-label">MUSIC</label>
@@ -150,52 +152,42 @@
                     <input type="range" id="sfxVolume" class="volume-slider" min="0" max="1" step="0.05" value="0.7">
                 </div>
                 <div class="option-row">
-                    <label for="devControlsToggle" class="option-label">DEV CONTROLS</label>
-                    <input type="checkbox" id="devControlsToggle" class="toggle-switch">
+                    <a class="option-link" href="index.html">MAIN MENU</a>
+                    <span class="option-note">Your run is saved</span>
                 </div>
             </div>
             <div class="options-footer">
-                <span class="version-info">v0.0.1</span>
+                <span class="version-info">v1.0</span>
             </div>
         </div>
     </div>
 
-    <div class="modal-overlay" id="victoryModalOverlay">
+    <div class="modal-overlay" id="victoryModalOverlay" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
         <div class="victory-modal">
-            <h2 class="victory-title">VICTORY</h2>
-            <!-- This row is for flavor text, can be populated later -->
+            <h2 class="victory-title" id="victoryTitle">PASSED</h2>
             <div class="victory-row flavor-text">
                 <div class="victory-icon boss-icon"></div>
                 <div class="victory-text-box">
-                    <span>You won! Here are your spoils...</span>
+                    <span id="victoryFlavor">Here are your spoils.</span>
                 </div>
             </div>
-            <div class="victory-calculations">
-                <!-- This row calculates bonus for beating the boss -->
-                <div class="victory-row" id="victoryBossRow">
-                    <span class="victory-label-num">1</span>
-                    <span class="victory-label">BOSS BEATEN</span>
-                    <span class="victory-value money" id="victoryBossValue"></span>
-                </div>
-                <!-- This row calculates bonus for words remaining -->
-                <div class="victory-row" id="victoryWordsRow">
-                    <span class="victory-label-num" id="victoryWordsCount"></span>
-                    <span class="victory-label">WORDS REMAINING ($2 EACH)</span>
-                    <span class="victory-value money" id="victoryWordsValue"></span>
-                </div>
-            </div>
+            <div class="victory-calculations" id="victoryLines"></div>
             <div class="victory-divider"></div>
-            <button class="victory-cashout-btn" id="victoryCashOutBtn">CASH OUT: $0</button>
+            <button class="victory-cashout-btn" id="victoryCashOutBtn" type="button">CASH OUT</button>
         </div>
     </div>
 
-    <div class="modal-overlay" id="defeatModalOverlay">
+    <div class="modal-overlay" id="defeatModalOverlay" role="dialog" aria-modal="true" aria-labelledby="defeatTitle">
         <div class="defeat-modal">
-            <h2 class="defeat-title">GAME OVER :(</h2>
+            <h2 class="defeat-title" id="defeatTitle">GAME OVER</h2>
             <div class="defeat-stats">
                 <div class="defeat-stat-row">
+                    <span class="defeat-label">Score</span>
+                    <div class="defeat-value-box"><span id="defeatScore">0</span></div>
+                </div>
+                <div class="defeat-stat-row">
                     <span class="defeat-label">Best word</span>
-                    <div class="defeat-value-box"><span id="defeatBestWord">N/A</span></div>
+                    <div class="defeat-value-box"><span id="defeatBestWord">None</span></div>
                 </div>
                 <div class="defeat-stat-row">
                     <span class="defeat-label">Words played</span>
@@ -212,99 +204,84 @@
             </div>
             <div class="defeat-divider"></div>
             <div class="defeat-actions">
-                <button class="btn-new-run" id="defeatNewRun">NEW RUN</button>
-                <button class="btn-main-menu" id="defeatMainMenu">MAIN MENU</button>
+                <button class="btn-new-run" id="defeatRecap" type="button">SEE RECAP</button>
+                <button class="btn-main-menu" id="defeatMainMenu" type="button">MAIN MENU</button>
             </div>
         </div>
     </div>
 
-    <div class="modal-overlay" id="howToPlayModalOverlay">
+    <div class="modal-overlay" id="howToPlayModalOverlay" role="dialog" aria-modal="true" aria-labelledby="howToPlayTitle">
         <div class="how-to-play-modal">
             <div class="how-to-play-content">
-                <h2 class="how-to-play-title">HOW TO PLAY</h2>
+                <h2 class="how-to-play-title" id="howToPlayTitle">HOW TO PLAY</h2>
                 <ul class="how-to-play-list">
-                    <li>1. SPELL WORDS BY TAPPING TILES. BIGGER WORDS = MORE POINTS</li>
-                    <li>2. BEAT THE SCORE TO WIN THE ROUND</li>
-                    <li>3. SURVIVE AS MANY ROUNDS AS POSSIBLE</li>
+                    <li>TAP TILES OR TYPE TO SPELL A WORD OF 3+ LETTERS. Q PLAYS AS QU. BLANKS ARE ANY LETTER.</li>
+                    <li>SCORE = POINTS × MULT × LENGTH. 6 TILES ×2, 7 ×3, 8 ×5, 9 ×8...</li>
+                    <li>HIT THE TARGET BEFORE YOUR WORDS RUN OUT. REFRESH SWAPS THE WHOLE BOARD.</li>
+                    <li>EACH ROUND: QUIZ, EVENT, TEST, EVENT, EXAM. EXAMS HAVE A BOSS.</li>
+                    <li>SPEND MONEY ON GLYPHS. PASS ROUND 8'S FINAL EXAM TO WIN.</li>
                 </ul>
             </div>
-            <button class="how-to-play-btn" id="howToPlayGotIt">GOT IT!</button>
+            <button class="how-to-play-btn" id="howToPlayGotIt" type="button">GOT IT!</button>
         </div>
     </div>
 
-    <div id="devPanel" class="dev-panel">
+    <div id="devPanel" class="dev-panel" hidden>
         <div class="dev-panel-header">
             <h3 class="dev-title">DEV CONTROLS</h3>
-            <button id="devMinimizeBtn" class="dev-minimize-btn">-</button>
+            <button id="devMinimizeBtn" class="dev-minimize-btn" type="button">-</button>
         </div>
         <div class="dev-panel-content">
-            <button id="devRefresh">Refresh Board</button>
-            <button id="devWin">Auto Win Round</button>
-            <button id="devLose">Auto Lose Round</button>
+            <p class="dev-subtitle">Using these marks the run. Daily stats skip it.</p>
+            <button id="devRefresh" type="button">New Board (free)</button>
+            <button id="devWin" type="button">Win This Stage</button>
+            <button id="devLose" type="button">Lose This Stage</button>
             <div class="dev-score-calc">
                 <h4 class="dev-subtitle">Score Breakdown</h4>
                 <div id="devScoreDetails">Select tiles...</div>
             </div>
             <div class="dev-section">
-                <h4 class="dev-subtitle collapsible">Boss Select</h4>
+                <h4 class="dev-subtitle collapsible">Boss Select (Exams)</h4>
                 <div class="collapsible-content" id="devBossSelect"></div>
-                <button id="devApplyBoss" style="margin-top: 5px;">Apply Boss</button>
+                <button id="devApplyBoss" type="button" style="margin-top: 5px;">Apply Boss</button>
             </div>
-            <h4 class="dev-subtitle">Navigation</h4>
-            <button id="devNavMenu">Main Menu</button>
-            <button id="devNavGame">Gameplay</button>
-            <button id="devNavShop">Shop</button>
-            <button id="devNavEvent">Event</button>
-            <div class="dev-section" style="margin-top: 10px;">
-                <h4 class="dev-subtitle" style="margin:0; padding:0; border:0;">Go to Stage:</h4>
-                <div id="devStageNav" style="display: flex; flex-direction: column; gap: 5px; margin-top: 5px;"></div>
-            </div>
+            <button id="devNavMenu" type="button">Main Menu</button>
         </div>
     </div>
 
-    <!-- Tooltip Element (initially hidden) -->
-    <div class="tile-tooltip" id="tileTooltip">
+    <!-- Tile tooltip -->
+    <div class="tile-tooltip" id="tileTooltip" aria-hidden="true">
         <div class="tooltip-tile">
             <div class="tooltip-letter">T</div>
             <div class="tooltip-value">1</div>
         </div>
-        <div class="tooltip-info">
-            <!-- Populated by JS -->
+        <div class="tooltip-info"></div>
+    </div>
+
+    <!-- Glyph tooltip: hover to read, click to sell -->
+    <div class="modal-overlay" id="glyphActionOverlay" style="display: none; background: transparent;"></div>
+    <div class="glyph-action-tooltip" id="glyphActionTooltip" role="dialog" aria-labelledby="glyphActionName">
+        <div class="glyph-tooltip-header">
+            <div class="glyph-tooltip-graphic" id="glyphActionGraphic"></div>
+            <h3 class="glyph-tooltip-name" id="glyphActionName">Glyph</h3>
         </div>
-    </div>
-
-    <!-- Generic Tooltip Element -->
-    <div class="generic-tooltip" id="genericTooltip">
-        <h3 class="tooltip-title" id="tooltipTitle">Tooltip Title</h3>
-        <p class="tooltip-text" id="tooltipText">Tooltip description goes here.</p>
-    </div>
-
-    <!-- New Glyph Action Tooltip -->
-    <div class="modal-overlay" id="glyphActionOverlay" style="display: none; background: transparent;">
-        <div class="glyph-action-tooltip visible" id="glyphActionTooltip">
-            <div class="glyph-tooltip-header">
-                <div class="glyph-tooltip-graphic" id="glyphActionGraphic"></div>
-                <h3 class="glyph-tooltip-name" id="glyphActionName">Glyph Name</h3>
-            </div>
-            <p class="glyph-tooltip-description" id="glyphActionDescription">Description...</p>
-            <div class="glyph-tooltip-footer">
-                <div class="glyph-tooltip-rarity" id="glyphActionRarity">Common</div>
-                <div class="glyph-tooltip-sell-info" id="glyphSellInfo">
-                    <span class="glyph-tooltip-sell-value" id="glyphSellValue">$0</span>
-                    <button class="btn-sell" id="glyphSellBtn">Sell</button>
-                </div>
+        <p class="glyph-tooltip-description" id="glyphActionDescription"></p>
+        <div class="glyph-tooltip-footer">
+            <div class="glyph-tooltip-rarity" id="glyphActionRarity">Common</div>
+            <div class="glyph-tooltip-sell-info" id="glyphSellInfo">
+                <span class="glyph-tooltip-sell-value" id="glyphSellValue">$0</span>
+                <button class="btn-sell" id="glyphSellBtn" type="button">Sell</button>
             </div>
         </div>
     </div>
 
-
-    <!-- Sound library and manager -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.3/howler.min.js"></script>
-    <script src="game-objects.js"></script>
-    <script src="definitions.js"></script>
-    <script src="shared.js"></script>
-    <script src="tooltips.js"></script>
-    <script src="sound.js"></script>
-    <script src="gameplay.js"></script>
+    <script src="game-objects.js?v=1.0.0"></script>
+    <script src="definitions.js?v=1.0.0"></script>
+    <script src="rules.js?v=1.0.0"></script>
+    <script src="shared.js?v=1.0.0"></script>
+    <script src="tooltips.js?v=1.0.0"></script>
+    <script src="sound.js?v=1.0.0"></script>
+    <script src="gameplay.js?v=1.0.0"></script>
 </body>
 </html>

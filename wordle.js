@@ -1,259 +1,165 @@
-document.addEventListener('DOMContentLoaded', () => {
-    // --- CONFIG & STATE ---
-    const DICTIONARY_URL = 'https://raw.githubusercontent.com/scrabblewords/scrabblewords/main/words/North-American/NWL2020.txt';
+// Wordle event. The answer is a common word fixed by the run's seed; guesses
+// are checked against the full word list and saved after each one.
+(() => {
     const WORD_LENGTH = 5;
     const MAX_GUESSES = 6;
-    const REWARDS = { 1: 100, 2: 50, 3: 20, 4: 10, 5: 0, 6: -5 };
 
-    const state = {
-        dictionary: new Set(),
-        solution: '',
-        guesses: [],
-        currentGuess: '',
-        gameActive: false,
-        runState: {},
-    };
+    const run = requireScreen('wordle');
+    if (!run) return;
+    if (!run.event || run.event.key !== stageKey(run) || run.event.type !== 'wordle') {
+        run.event = { key: stageKey(run), type: 'wordle', startedAt: Date.now() };
+    }
+    const ev = run.event;
+    ev.guesses = ev.guesses || [];
+    const solution = wordleAnswer(run);
+    let currentGuess = '';
+    let active = false;
+    let dict = null;
 
-    // --- DOM ELEMENTS ---
     const gridContainer = document.getElementById('grid-container');
     const keyboardContainer = document.getElementById('keyboard-container');
-    const moneyDisplayEl = document.getElementById('moneyDisplay');
     const resultModal = document.getElementById('resultModalOverlay');
-    const resultTitleEl = document.getElementById('resultTitle');
-    const resultMessageEl = document.getElementById('resultMessage');
-    const statGuessesEl = document.getElementById('statGuesses');
-    const statMoneyEl = document.getElementById('statMoney');
-    const continueBtn = document.getElementById('continueBtn');
-    const devScoreDetailsEl = document.getElementById('devScoreDetails');
 
-    // --- GAME SETUP ---
-    async function init() {
-        state.runState = getRunState();
-        moneyDisplayEl.textContent = `$${state.runState.money || 0}`;
+    document.getElementById('moneyDisplay').textContent = formatMoney(run.money);
 
-        await loadDictionary();
-        setupGame();
-        initDevControls();
-    }
+    function rewardFor(guessCount, won) { return won ? WORDLE_REWARDS[guessCount] || 0 : 0; }
 
-    async function loadDictionary() {
-        try {
-            const response = await fetch(DICTIONARY_URL);
-            const text = await response.text();
-            const words = text.split('\n').slice(2).map(line => line.split(/[\s\t]/)[0].trim().toUpperCase());
-            state.dictionary = new Set(words);
-            console.log('Wordle dictionary loaded.');
-        } catch (error) {
-            console.error('Failed to load dictionary:', error);
+    function score(guess) {
+        const sol = solution.split('');
+        const statuses = Array(WORD_LENGTH).fill('absent');
+        for (let j = 0; j < WORD_LENGTH; j++) {
+            if (guess[j] === sol[j]) { statuses[j] = 'correct'; sol[j] = null; }
         }
+        for (let j = 0; j < WORD_LENGTH; j++) {
+            if (statuses[j] === 'correct') continue;
+            const at = sol.indexOf(guess[j]);
+            if (at >= 0) { statuses[j] = 'present'; sol[at] = null; }
+        }
+        return statuses;
     }
 
-    function setupGame() {
-        // 1. Select a solution
-        const fiveLetterWords = [...state.dictionary].filter(w => w.length === WORD_LENGTH);
-        state.solution = fiveLetterWords[Math.floor(Math.random() * fiveLetterWords.length)];
-
-        // 2. Reset state
-        state.guesses = [];
-        state.currentGuess = '';
-        state.gameActive = true;
-
-        // 3. Render UI
-        renderGrid();
-        renderKeyboard();
-        updateDevPanel();
-        resultModal.style.display = 'none';
-
-        // 4. Listen for input
-        window.addEventListener('keydown', handleKeyPress);
-    }
-
-    // --- RENDERING ---
     function renderGrid() {
         gridContainer.innerHTML = '';
         for (let i = 0; i < MAX_GUESSES; i++) {
             const rowContainer = document.createElement('div');
             rowContainer.className = 'wordle-row-container';
-
             const row = document.createElement('div');
             row.className = 'wordle-row';
+            row.setAttribute('role', 'group');
             for (let j = 0; j < WORD_LENGTH; j++) {
                 const tile = document.createElement('div');
                 tile.className = 'wordle-tile';
                 row.appendChild(tile);
             }
-
             const rewardLabel = document.createElement('div');
             rewardLabel.className = 'wordle-reward-label';
-            const rewardValue = REWARDS[i + 1];
-            rewardLabel.textContent = `${rewardValue >= 0 ? '+' : ''}$${rewardValue}`;
-            if (rewardValue < 0) rewardLabel.classList.add('negative');
-
-            rowContainer.appendChild(row);
-            rowContainer.appendChild(rewardLabel);
+            rewardLabel.textContent = `+$${WORDLE_REWARDS[i + 1]}`;
+            rowContainer.append(row, rewardLabel);
             gridContainer.appendChild(rowContainer);
         }
     }
 
     function renderKeyboard() {
         keyboardContainer.innerHTML = '';
-        const keys = [
-            'QWERTYUIOP',
-            'ASDFGHJKL',
-            'ZXCVBNM'
-        ];
-        keys.forEach((row, rowIndex) => {
+        ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].forEach((row, rowIndex) => {
             const keyRow = document.createElement('div');
             keyRow.className = 'keyboard-row';
-            if (rowIndex === 2) {
-                const enterKey = createKey('ENTER');
-                keyRow.appendChild(enterKey);
-            }
-            for (const letter of row) {
-                keyRow.appendChild(createKey(letter));
-            }
-            if (rowIndex === 2) {
-                const backspaceKey = createKey('⌫', 'backspace');
-                keyRow.appendChild(backspaceKey);
-            }
+            if (rowIndex === 2) keyRow.appendChild(createKey('ENTER', 'enter'));
+            for (const letter of row) keyRow.appendChild(createKey(letter, letter.toLowerCase()));
+            if (rowIndex === 2) keyRow.appendChild(createKey('⌫', 'backspace', 'Backspace'));
             keyboardContainer.appendChild(keyRow);
         });
     }
 
-    function createKey(key, id = key.toLowerCase()) {
+    function createKey(label, id, aria) {
         const button = document.createElement('button');
+        button.type = 'button';
         button.className = 'key';
-        button.textContent = key;
+        button.textContent = label;
         button.dataset.key = id;
-        button.addEventListener('click', () => handleKeyPress({ key: id }));
+        if (aria) button.setAttribute('aria-label', aria);
+        button.addEventListener('click', () => handleKey(id));
         return button;
-    }
-
-    function updateGrid() {
-        const rows = gridContainer.querySelectorAll('.wordle-row-container .wordle-row');
-        for (let i = 0; i < MAX_GUESSES; i++) {
-            const tiles = rows[i].querySelectorAll('.wordle-tile');
-            if (i < state.guesses.length) { // Submitted guess
-                const guess = state.guesses[i];
-                const solutionLetters = state.solution.split('');
-                const guessLetters = guess.split('');
-                const statuses = Array(WORD_LENGTH).fill('absent');
-
-                // First pass for correct letters
-                for (let j = 0; j < WORD_LENGTH; j++) {
-                    if (guessLetters[j] === solutionLetters[j]) {
-                        statuses[j] = 'correct';
-                        solutionLetters[j] = null; // Mark as used
-                    }
-                }
-                // Second pass for present letters
-                for (let j = 0; j < WORD_LENGTH; j++) {
-                    if (statuses[j] !== 'correct' && solutionLetters.includes(guessLetters[j])) {
-                        statuses[j] = 'present';
-                        solutionLetters[solutionLetters.indexOf(guessLetters[j])] = null; // Mark as used
-                    }
-                }
-
-                for (let j = 0; j < WORD_LENGTH; j++) {
-                    tiles[j].textContent = guess[j];
-                    tiles[j].classList.add(statuses[j], 'filled');
-                    updateKeyboard(guess[j], statuses[j]);
-                }
-            } else if (i === state.guesses.length) { // Current guess
-                for (let j = 0; j < WORD_LENGTH; j++) {
-                    tiles[j].textContent = state.currentGuess[j] || '';
-                    tiles[j].classList.toggle('filled', !!state.currentGuess[j]);
-                }
-            }
-        }
     }
 
     function updateKeyboard(letter, status) {
         const key = keyboardContainer.querySelector(`[data-key="${letter.toLowerCase()}"]`);
         if (!key) return;
-
-        // Prioritize the best status for a letter. Green > Yellow > Gray.
-        const currentStatus = key.classList.contains('correct') ? 'correct'
-                            : key.classList.contains('present') ? 'present'
-                            : 'absent';
-
-        if (status === 'correct' || (status === 'present' && currentStatus !== 'correct')) {
-            key.classList.remove('present', 'absent');
-            key.classList.add(status);
-        } else if (status === 'absent' && !key.classList.contains('correct') && !key.classList.contains('present')) {
-            key.classList.add('absent');
-        }
+        if (key.classList.contains('correct')) return;
+        if (status === 'correct') { key.classList.remove('present', 'absent'); key.classList.add('correct'); }
+        else if (status === 'present') { key.classList.remove('absent'); key.classList.add('present'); }
+        else if (!key.classList.contains('present')) key.classList.add('absent');
     }
-    // --- GAMEPLAY HANDLERS ---
-    function handleKeyPress(e) {
-        if (!state.gameActive) return;
 
-        const key = e.key.toUpperCase();
-        if (key === 'ENTER') {
-            submitGuess();
-        } else if (key === 'BACKSPACE' || e.key === '⌫') {
-            state.currentGuess = state.currentGuess.slice(0, -1);
-        } else if (key.length === 1 && key >= 'A' && key <= 'Z') {
-            if (state.currentGuess.length < WORD_LENGTH) {
-                state.currentGuess += key;
+    function updateGrid() {
+        const rows = gridContainer.querySelectorAll('.wordle-row');
+        for (let i = 0; i < MAX_GUESSES; i++) {
+            const tiles = rows[i].querySelectorAll('.wordle-tile');
+            if (i < ev.guesses.length) {
+                const guess = ev.guesses[i];
+                const statuses = score(guess);
+                for (let j = 0; j < WORD_LENGTH; j++) {
+                    tiles[j].textContent = guess[j];
+                    tiles[j].className = `wordle-tile filled ${statuses[j]}`;
+                    updateKeyboard(guess[j], statuses[j]);
+                }
+                rows[i].setAttribute('aria-label', `${guess}: ${statuses.join(', ')}`);
+            } else if (i === ev.guesses.length) {
+                for (let j = 0; j < WORD_LENGTH; j++) {
+                    tiles[j].textContent = currentGuess[j] || '';
+                    tiles[j].classList.toggle('filled', !!currentGuess[j]);
+                }
             }
         }
+    }
+
+    function handleKey(key) {
+        if (!active) return;
+        if (key === 'enter') submitGuess();
+        else if (key === 'backspace') currentGuess = currentGuess.slice(0, -1);
+        else if (/^[a-z]$/.test(key) && currentGuess.length < WORD_LENGTH) currentGuess += key.toUpperCase();
         updateGrid();
     }
 
     function submitGuess() {
-        if (state.currentGuess.length !== WORD_LENGTH) {
-            showErrorToast('Not enough letters');
-            return;
-        }
-        if (!state.dictionary.has(state.currentGuess)) {
-            showErrorToast('Not in word list');
-            return;
-        }
-
-        state.guesses.push(state.currentGuess);
-        const isWin = state.currentGuess === state.solution;
-        state.currentGuess = '';
+        if (currentGuess.length !== WORD_LENGTH) { showErrorToast('Not enough letters'); return; }
+        if (!dict.set.has(currentGuess)) { showErrorToast('Not in word list'); playSound('error'); return; }
+        ev.guesses.push(currentGuess);
+        currentGuess = '';
+        saveRun(run);
         updateGrid();
-
-        if (isWin) {
-            endGame(true);
-        } else if (state.guesses.length === MAX_GUESSES) {
-            endGame(false);
-        }
+        const last = ev.guesses[ev.guesses.length - 1];
+        if (last === solution) endGame(true);
+        else if (ev.guesses.length >= MAX_GUESSES) endGame(false);
+        else playSound('tileClick');
     }
 
-    // --- END GAME ---
-    function endGame(didWin) {
-        state.gameActive = false;
-        window.removeEventListener('keydown', handleKeyPress);
+    function endGame(won) {
+        active = false;
+        const count = ev.guesses.length;
+        const reward = rewardFor(count, won);
+        settleEvent(run, 'wordle', won ? 'win' : 'loss', reward);
+        run.history[run.history.length - 1].detail = { guesses: count };
+        saveRun(run); // settled before anything is shown: a reload can't replay it
+        playSound(won ? 'success' : 'error');
 
-        const guessCount = state.guesses.length;
-        const moneyEarned = didWin ? REWARDS[guessCount] : REWARDS[MAX_GUESSES];
-
-        // Update run state
-        state.runState.money = (state.runState.money || 0) + moneyEarned;
-        state.runState.stageIndex++;
-        saveRunState(state.runState);
-
-        // Populate and show modal
-        resultTitleEl.textContent = didWin ? 'SUCCESS!' : 'FAILED';
-        resultTitleEl.className = didWin ? 'success' : 'fail';
-        resultMessageEl.textContent = `The word was: ${state.solution}`;
-        statGuessesEl.textContent = guessCount;
-        statMoneyEl.textContent = `${moneyEarned >= 0 ? '+' : ''}$${moneyEarned}`;
-        statMoneyEl.style.color = moneyEarned >= 0 ? 'var(--accent-green)' : 'var(--accent-red)';
-
+        const title = document.getElementById('resultTitle');
+        title.textContent = won ? (count <= 2 ? 'GENIUS!' : count <= 4 ? 'NICE!' : 'PHEW!') : 'NOT THIS TIME';
+        title.className = won ? 'success' : 'fail';
+        document.getElementById('resultMessage').textContent = `The word was ${solution}.`;
+        document.getElementById('statGuesses').textContent = won ? `${count}/6` : 'X/6';
+        const moneyEl = document.getElementById('statMoney');
+        moneyEl.textContent = `+$${reward}`;
+        moneyEl.style.color = reward > 0 ? 'var(--accent-green)' : 'var(--muted)';
+        document.getElementById('moneyDisplay').textContent = formatMoney(run.money);
         setTimeout(() => {
             resultModal.style.display = 'flex';
-        }, 500);
+            document.getElementById('continueBtn').focus();
+        }, 600);
     }
 
-    continueBtn.addEventListener('click', () => {
-        window.location.href = 'between-rounds.html';
-    });
+    document.getElementById('continueBtn').addEventListener('click', () => { location.href = PAGE_FOR_SCREEN.map; });
 
-    // --- UTILITIES ---
     function showErrorToast(message) {
         const container = document.getElementById('error-container');
         const toast = document.createElement('div');
@@ -261,52 +167,45 @@ document.addEventListener('DOMContentLoaded', () => {
         toast.textContent = message;
         container.appendChild(toast);
         setTimeout(() => toast.remove(), 2000);
+        const row = gridContainer.querySelectorAll('.wordle-row')[ev.guesses.length];
+        if (row) { row.classList.remove('shake'); void row.offsetWidth; row.classList.add('shake'); }
     }
 
-    // --- DEV CONTROLS ---
-    function updateDevPanel() {
-        if (!devScoreDetailsEl) return;
-        devScoreDetailsEl.textContent = `Solution: ${state.solution}`;
-    }
-
-    function initDevControls() {
-        const devWinBtn = document.getElementById('devWin');
-        const devLoseBtn = document.getElementById('devLose');
-        const devNavMenuBtn = document.getElementById('devNavMenu');
-        const devNavGameBtn = document.getElementById('devNavGame');
-        const devMinimizeBtn = document.getElementById('devMinimizeBtn');
-        const devNavShopBtn = document.getElementById('devNavShop');
-        const devNavEventBtn = document.getElementById('devNavEvent');
-
-        if (!devWinBtn) return;
-
-        devMinimizeBtn.addEventListener('click', () => {
-            const panel = document.getElementById('devPanel');
-            panel.classList.toggle('minimized');
-            devMinimizeBtn.textContent = panel.classList.contains('minimized') ? '+' : '-';
-        });
-
-        devWinBtn.addEventListener('click', () => {
-            if (!state.gameActive) return;
-            state.currentGuess = state.solution;
+    function initDev() {
+        if (!initDevPanelVisibility()) return;
+        document.getElementById('devScoreDetails').textContent = `Answer: ${solution}`;
+        document.getElementById('devMinimizeBtn').addEventListener('click', () => document.getElementById('devPanel').classList.toggle('minimized'));
+        document.getElementById('devWin').addEventListener('click', () => {
+            if (!active) return;
+            run.devUsed = true;
+            currentGuess = solution;
             submitGuess();
         });
-
-        devLoseBtn.addEventListener('click', () => {
-            if (!state.gameActive) return;
-            state.guesses = Array(MAX_GUESSES - 1).fill("WRONG");
-            state.currentGuess = "GUESS";
-            submitGuess();
+        document.getElementById('devLose').addEventListener('click', () => {
+            if (!active) return;
+            run.devUsed = true;
+            endGame(false);
         });
-
-        devNavMenuBtn.addEventListener('click', () => { window.location.href = 'index.html'; });
-        devNavGameBtn.addEventListener('click', () => { window.location.href = 'gameplay.html'; });
-        devNavShopBtn.addEventListener('click', () => { window.location.href = 'shop.html'; });
-        devNavEventBtn.addEventListener('click', () => { window.location.href = 'event.html'; });
-
-        updateDevPanel();
     }
 
-    // --- INITIALIZE ---
-    init();
-});
+    window.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (e.key === 'Enter') { e.preventDefault(); handleKey('enter'); }
+        else if (e.key === 'Backspace') handleKey('backspace');
+        else if (/^[a-zA-Z]$/.test(e.key)) handleKey(e.key.toLowerCase());
+    });
+
+    renderGrid();
+    renderKeyboard();
+    updateGrid();
+    unlockAudioOnce();
+    saveRun(run);
+
+    loadDictionaryWithUI().then(d => {
+        dict = d;
+        initDev();
+        const won = ev.guesses.includes(solution);
+        if (won || ev.guesses.length >= MAX_GUESSES) endGame(won); // finished before a reload
+        else active = true;
+    });
+})();

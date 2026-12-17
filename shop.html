@@ -3,73 +3,80 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AlphaBoss - Shop</title>
+    <title>AlphaBoss: Shop</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Monoton&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="shop.css">
+    <link rel="stylesheet" href="shop.css?v=1.0.0">
+    <link rel="stylesheet" href="common.css?v=1.0.0">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
 </head>
 <body>
-    <div class="shop-screen">
+    <div class="shop-screen" id="shopScreen">
         <header class="shop-header">
-            <div class="shop-title-sign"><span class="fast-flicker">S</span>H<span class="flicker">O</span>P</div>
-            <p>*IMPROVE YOUR RUN*</p>
+            <div class="shop-title-sign" aria-label="Shop"><span class="fast-flicker">S</span>H<span class="flicker">O</span>P</div>
+            <p id="shopSub">*IMPROVE YOUR RUN*</p>
         </header>
 
         <div class="shop-top-bar">
-            <button class="shop-btn btn-bag">BAG</button>
+            <button class="shop-btn btn-bag" id="btnBag" type="button">BAG</button>
             <div class="money-display">
                 <span class="money-label">MONEY</span>
                 <span class="money-value" id="shopMoney">$4</span>
             </div>
         </div>
 
-        <!-- Glyphs Display Area -->
-        <section class="glyphs-section" id="glyphsSection">
-            <div class="glyph-slots" id="glyphSlots">
-                <!-- Glyphs will be rendered here by JS -->
-            </div>
+        <section class="glyphs-section" id="glyphsSection" aria-label="Your glyphs. Click one to sell it.">
+            <div class="glyph-slots" id="glyphSlots"></div>
             <div class="glyph-counter" id="glyphCounter">0/5</div>
         </section>
 
         <main class="shop-main">
-            <!-- Items Section -->
             <section class="shop-section">
-                <button class="shop-btn btn-reroll">REROLL $5</button>
-                <h2 class="section-title">ITEMS</h2>
-                <div class="item-grid" id="items-grid">
-                    <!-- Items will be rendered here by shop.js -->
-                </div>
+                <button class="shop-btn btn-reroll" id="btnReroll" type="button">REROLL $5</button>
+                <h2 class="section-title">GLYPHS</h2>
+                <div class="item-grid" id="items-grid"></div>
             </section>
-
-            <!-- Upgrades Section -->
             <section class="shop-section">
                 <h2 class="section-title">UPGRADES</h2>
-                <div class="item-grid" id="upgrades-grid">
-                    <!-- Upgrades will be rendered here by shop.js -->
-                </div>
+                <div class="item-grid" id="upgrades-grid"></div>
             </section>
-
-            <!-- Grab Bags Section -->
             <section class="shop-section">
                 <h2 class="section-title">GRAB BAGS</h2>
-                <div class="item-grid" id="grabbags-grid">
-                    <!-- Grab Bags will be rendered here by shop.js -->
-                </div>
+                <div class="item-grid" id="grabbags-grid"></div>
             </section>
         </main>
 
         <footer class="shop-footer">
-            <a href="between-rounds.html" class="shop-btn btn-continue">CONTINUE</a>
+            <button class="shop-btn btn-continue" id="btnContinue" type="button">CONTINUE</button>
         </footer>
     </div>
 
-    <div class="modal-overlay" id="bagModalOverlay">
+    <!-- Item detail: tap an item to read it, then buy -->
+    <div class="modal-overlay" id="itemOverlay" role="dialog" aria-modal="true" aria-labelledby="itemName">
+        <div class="item-sheet">
+            <div class="item-sheet-head">
+                <div class="item-sheet-mark" id="itemMark"></div>
+                <div>
+                    <h3 class="item-sheet-name" id="itemName"></h3>
+                    <div class="item-sheet-kind" id="itemKind"></div>
+                </div>
+            </div>
+            <p class="item-sheet-desc" id="itemDesc"></p>
+            <p class="item-sheet-why" id="itemWhy"></p>
+            <div class="item-sheet-actions">
+                <button class="btn-pack-skip" id="itemCancel" type="button">BACK</button>
+                <button class="btn-pack-confirm" id="itemBuy" type="button">BUY</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="bagModalOverlay" role="dialog" aria-modal="true" aria-labelledby="bagTitle">
         <div class="bag-modal">
-            <button class="btn-close" id="btnCloseBagModal" aria-label="Close bag view">&times;</button>
-            <h2 class="bag-title">BAG</h2>
+            <button class="btn-close" id="btnCloseBagModal" type="button" aria-label="Close bag view">&times;</button>
+            <h2 class="bag-title" id="bagTitle">BAG</h2>
             <div class="bag-info">
-                <span id="tilesRemainingInfo">Tiles remaining: 0</span>
+                <span id="tilesRemainingInfo"></span>
             </div>
             <div class="bag-upgrades">
                 <h3 class="bag-section-title">UPGRADES</h3>
@@ -78,9 +85,9 @@
             <div class="sort-container">
                 <span class="sort-label">SORT</span>
                 <div class="sort-controls">
-                    <button class="sort-btn active" id="sortAZ" data-sort="alpha">A-Z</button>
-                    <button class="sort-btn" id="sortType" data-sort="type">TYPE</button>
-                    <button class="sort-btn" id="sortValue" data-sort="value">VALUE</button>
+                    <button class="sort-btn active" type="button" data-sort="alpha">A-Z</button>
+                    <button class="sort-btn" type="button" data-sort="type">TYPE</button>
+                    <button class="sort-btn" type="button" data-sort="value">VALUE</button>
                 </div>
             </div>
             <div class="bag-grid-container">
@@ -89,49 +96,43 @@
         </div>
     </div>
 
-    <!-- Generic Pack Opening Modal -->
-    <div class="modal-overlay" id="packOpenOverlay">
+    <div class="modal-overlay" id="packOpenOverlay" role="dialog" aria-modal="true" aria-labelledby="packOpenTitle">
         <div class="pack-open-modal">
-            <h2 class="pack-open-title" id="packOpenTitle">Pack Title</h2>
-            <p class="pack-open-subtitle" id="packOpenSubtitle">Pack subtitle</p>
-            <div class="pack-open-grid" id="packOpenGrid">
-                <!-- Items to choose from will be rendered here -->
-            </div>
+            <h2 class="pack-open-title" id="packOpenTitle"></h2>
+            <p class="pack-open-subtitle" id="packOpenSubtitle"></p>
+            <div class="pack-open-grid" id="packOpenGrid"></div>
+            <p class="pack-open-detail" id="packOpenDetail" aria-live="polite"></p>
             <div class="pack-open-actions">
-                <button class="btn-pack-skip" id="packOpenSkip">SKIP</button>
-                <button class="btn-pack-confirm" id="packOpenConfirm" disabled>CONFIRM (0/1)</button>
+                <button class="btn-pack-skip" id="packOpenSkip" type="button">SKIP</button>
+                <button class="btn-pack-confirm" id="packOpenConfirm" type="button" disabled>CONFIRM (0/1)</button>
             </div>
         </div>
     </div>
 
-    <!-- Generic Tooltip Element -->
-    <div class="generic-tooltip" id="genericTooltip">
-        <h3 class="tooltip-title" id="tooltipTitle">Tooltip Title</h3>
-        <p class="tooltip-text" id="tooltipText">Tooltip description goes here.</p>
-    </div>
-
-    <!-- New Glyph Action Tooltip -->
-    <div class="modal-overlay" id="glyphActionOverlay" style="display: none; background: transparent;">
-        <div class="glyph-action-tooltip" id="glyphActionTooltip">
-            <div class="glyph-tooltip-header">
-                <div class="glyph-tooltip-graphic" id="glyphActionGraphic"></div>
-                <h3 class="glyph-tooltip-name" id="glyphActionName">Glyph Name</h3>
-            </div>
-            <p class="glyph-tooltip-description" id="glyphActionDescription">Description...</p>
-            <div class="glyph-tooltip-footer">
-                <div class="glyph-tooltip-rarity" id="glyphActionRarity">Common</div>
-                <div class="glyph-tooltip-sell-info" id="glyphSellInfo">
-                    <span class="glyph-tooltip-sell-value" id="glyphSellValue">$0</span>
-                    <button class="btn-sell" id="glyphSellBtn">Sell</button>
-                </div>
+    <!-- Glyph tooltip: hover to read, click to sell -->
+    <div class="modal-overlay" id="glyphActionOverlay" style="display: none; background: transparent;"></div>
+    <div class="glyph-action-tooltip" id="glyphActionTooltip" role="dialog" aria-labelledby="glyphActionName">
+        <div class="glyph-tooltip-header">
+            <div class="glyph-tooltip-graphic" id="glyphActionGraphic"></div>
+            <h3 class="glyph-tooltip-name" id="glyphActionName">Glyph</h3>
+        </div>
+        <p class="glyph-tooltip-description" id="glyphActionDescription"></p>
+        <div class="glyph-tooltip-footer">
+            <div class="glyph-tooltip-rarity" id="glyphActionRarity">Common</div>
+            <div class="glyph-tooltip-sell-info" id="glyphSellInfo">
+                <span class="glyph-tooltip-sell-value" id="glyphSellValue">$0</span>
+                <button class="btn-sell" id="glyphSellBtn" type="button">Sell</button>
             </div>
         </div>
     </div>
 
-    <script src="game-objects.js"></script>
-    <script src="definitions.js"></script>
-    <script src="shared.js"></script>
-    <script src="tooltips.js"></script>
-    <script src="shop.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.3/howler.min.js"></script>
+    <script src="game-objects.js?v=1.0.0"></script>
+    <script src="definitions.js?v=1.0.0"></script>
+    <script src="rules.js?v=1.0.0"></script>
+    <script src="shared.js?v=1.0.0"></script>
+    <script src="tooltips.js?v=1.0.0"></script>
+    <script src="sound.js?v=1.0.0"></script>
+    <script src="shop.js?v=1.0.0"></script>
 </body>
 </html>

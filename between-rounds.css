@@ -217,3 +217,26 @@ a {
     font-family: 'm6x11plus', sans-serif;
     font-size: 18px;
 }
+/* --- 1.0: the map --- */
+:root { --accent-blue: #1f8df2; }
+.between-rounds-screen { padding-bottom: 32px; gap: 10px; }
+.map-meta { display: flex; justify-content: space-between; align-items: center; }
+.map-menu { font-family: m6x11plus, sans-serif; font-size: 14px; color: #a3b3b7; }
+.map-money { font-family: m5x7, sans-serif; font-size: 30px; color: var(--accent-orange); text-shadow: 0 2px 0 var(--shadow); }
+.round-of { font-size: 28px; color: #a3b3b7; }
+.round-pips { display: flex; gap: 6px; justify-content: center; margin-top: 4px; }
+.pip { width: 22px; height: 6px; border-radius: 3px; background: #3b4b4f; }
+.pip.done { background: var(--accent-green); }
+.pip.now { background: var(--accent-orange); }
+.stage-cards { display: flex; flex-direction: column; gap: 10px; }
+button.challenge-card, button.event-card {
+    appearance: none; border: 0; width: 100%; color: inherit; font: inherit; text-align: inherit;
+}
+.challenge-card.current, .event-card.current { outline: 3px solid var(--accent-orange); outline-offset: 2px; }
+.challenge-card.upcoming, .event-card.upcoming { opacity: 0.75; cursor: default; }
+.challenge-card.upcoming:hover, .event-card.upcoming:hover,
+.challenge-card.completed:hover, .event-card.completed:hover { transform: none; box-shadow: 0 4px 0 var(--shadow); }
+.event-card { gap: 6px; }
+.card-sub { font-family: m6x11plus, sans-serif; font-size: 13px; letter-spacing: 1px; opacity: 0.9; }
+.card-status { font-family: m6x11plus, sans-serif; font-size: 14px; text-align: center; color: #cfe8d9; }
+.exam-card .boss-portrait { width: 56px; height: 56px; }
