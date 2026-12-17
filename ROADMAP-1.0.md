@@ -14,6 +14,51 @@ To reach late-game states fast I edited the run in localStorage (money 200,
 rounds 4, 8 and 9, stage targets of 1 and 9,999). Those are test runs. I did not
 play a natural run from round 1 to round 8.
 
+## Status at 1.0 (2026-12-17, branch `release-1.0`)
+
+Everything below this section is the plan as written before the work. This
+table is what happened. "Played" means seen in the browser on
+`python -m http.server 4321`; "tested" means a `node --test` case covers it.
+
+| Item | Status | How it was checked |
+|---|---|---|
+| B1 Sound | Done. The duplicate `const sounds` is gone | Tested (no duplicate top-level names per page); played |
+| B2 Dev tools | Done. Only with `?dev=1`; using them marks the run and stats skip it | Tested (panels start hidden); played |
+| B3 GAME OVER | Done. Real score/target, words used, boss name, then a recap | Played (round 7 loss to The Red Pen) |
+| B4 Double-tap | Done. Input is locked while a word scores | Played |
+| B5 Save | Done. Versioned slots, a v0→v1 migration, a status | Tested |
+| B6 Win | Done. Final Exam ends the run in a recap | Tested (40-step arc ends `won`); played |
+| B7 Loss | Done. A loss is final; every page bounces to the recap | Tested; played |
+| B8 Rewards | Done. One payout table, shown line by line | Tested (card = payout); played ($3 + $4 words + interest) |
+| B9 Bosses | Done. Seeded per run, 11 bosses, each does what it says | Tested (handlers, blot rate, Shredder, Late Fee); played |
+| B10 Shop | Done. Stock saved, reroll +$1, no empty bags, slot cap holds | Tested; played (reload keeps stock and the open pack) |
+| B11 Tile bag | Done. Discards reshuffle; nothing is minted | Tested |
+| B12 Menu | Done. Daily, free play, continue, stats, how to play | Played |
+| B13 Names | Done. See NAMES.md | Tested (every item listed) |
+| C1 Final boss | Done. Writer's Block or Stuck Key in round 8 | Tested; played |
+| C2 Fair events | Done. Common-word answers; Skip is on the event page | Tested (answers, puzzles); played |
+| C3 Word glyphs | Done | Tested (hooks) |
+| C4 Slots, names | Done. Wide Margin, Wordy, Verbose (length shift) | Tested |
+| C5 Bosses | Done. 9 regular + 2 final | Tested |
+| C6 Rarity | Done. 70/25/5 Common/Uncommon/Rare | Code |
+| C7 Hooks | Done. Glyph memory lives in run state | Tested |
+| C8 Economy glyphs | Done. 36 glyphs in all | Tested (Gilt Edge, Royalties, IOU…) |
+| C9 Interest | Done. $1 per $5, cap $5; Savings Bond raises it | Tested |
+| C10 Definition event | **Not done** (optional) | |
+| I1, I2 Tests | Done. 47 tests, `node --test` | |
+| I3 Seeds | Done. Daily = same seed for everyone; reloads replay | Tested |
+| I4 Odds config | Done. `TILE_MODIFIER_ODDS`, blanks never roll | Tested |
+| I5 Dictionary | **Changed.** Not committed (it's a third-party list); fetched once, kept in the Cache API, looked up in a Set. A failed load shows a retry, never a fake list | Played |
+| I6 Simulator | Done. Targets kept as they were on purpose; see AGENTS.md | `tools/simulate.mjs` |
+| I7 Cleanup | Done | Code |
+| I8 AGENTS.md | Done. Rewritten from the code | |
+| I9 Input, a11y | Done. Keyboard play, tile labels, focus rings, reduced motion, phone layout fits 375 × 812 | Played |
+| I10 Public face | Done. README rewritten, manifest fixed, font credits | |
+| I11 CI | Done. `.github/workflows/tests.yml` | |
+
+Added beyond the plan: the daily mode, the recap with AlphaBot, Skill and Luck,
+daily stats, the share grid, and `?v=` cache-busting for releases.
+
 ## The short version
 
 AlphaBoss is closer to 1.0 than the sheet makes it look. The core loop works

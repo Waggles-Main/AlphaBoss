@@ -1,93 +1,66 @@
-# AlphaBoss - Rogue-like Boggle Game
+# AlphaBoss
 
-A web-based rogue-like word game that combines the classic Boggle mechanics with RPG progression elements. Find words, earn coins, buy upgrades, and advance through increasingly challenging levels!
+A daily word roguelike. Spell words from a board of letter tiles, beat the
+score target, buy glyphs that bend the rules, and get through eight rounds of
+bosses. Everyone gets the same run each day.
 
-## 🎮 Game Features
+**Play:** https://www.daddywaggles.com/AlphaBoss/
 
-### Core Gameplay
-- **4x4 Boggle Board**: Find words by connecting adjacent letters
-- **Word Validation**: Built-in dictionary with 200+ common words
-- **Word Validation**: Official Scrabble dictionary (NWL2020) for comprehensive word checking
-- **Scoring System**: Points based on word length with bonus for rare letters
-- **Time Pressure**: 60-second rounds with upgradeable time extensions
+## How to play
 
-### Rogue-like Elements
-- **Level Progression**: Advance through increasingly difficult levels
-- **Coin Economy**: Earn coins by finding words to spend on upgrades
-- **Power-ups**: Temporary boosts for individual games
-- **Permanent Upgrades**: Shop system for lasting improvements
+- Pick tiles from the 4×4 board to spell a word of 3 or more letters, then
+  press **PLAY**. You can also type: letters to pick, Enter to play, Backspace
+  to undo, Escape to clear.
+- A word scores **points × mult × length bonus**. Every tile has a point value;
+  words of 5 tiles and up multiply (6 tiles ×2, 7 ×3, 8 ×5, then Fibonacci).
+- A **Q** tile plays as QU. A **blank** can be any letter.
+- Beat each stage's target before your words run out. **REFRESH** swaps the
+  board for fresh tiles.
 
-### Shop & Upgrades
-- **Time Boost**: +10 seconds per level
-- **Hint System**: Shows possible words on the board
-- **Score Multiplier**: 2x points for all words
-- **Longer Words**: +1 letter bonus to all words
+### A run
 
-## 🚀 How to Play
+Eight rounds. Each round goes **Quiz → Event → Test → Event → Exam**. The Exam
+has a boss that breaks a rule for that stage, like The Red Pen (points and mult
+cut in half) or The Deadline (one word only). Round 8's Exam is the Final Exam.
 
-1. **Start the Game**: Click "PLAY" from the main menu
-2. **Select Letters**: Click adjacent letters to build words
-3. **Submit Words**: Type your word and press Enter or click Submit
-4. **Earn Points**: Get points based on word length and letter rarity
-5. **Complete Levels**: Find enough words to advance to the next level
-6. **Buy Upgrades**: Spend coins in the shop for permanent improvements
+After every stage you win, you're paid ($3 for a Quiz up to $8 for the Final
+Exam, $1 for each word left, plus interest on what you hold) and the shop opens:
 
-## 🎯 Scoring System
+- **Glyphs**: rules that change how words score. You start with 5 slots.
+- **Upgrades**: more words, more refreshes, more glyph slots, a bigger length bonus.
+- **Grab bags**: pick new tiles for your bag, or a glyph.
 
-- **3 letters**: 1 point
-- **4 letters**: 2 points  
-- **5 letters**: 4 points
-- **6+ letters**: 8 points
-- **Rare Letters** (Q, Z, X, J, K): +2 bonus points each
+Events are a choice: a quick **Wordle**, a two-minute **Word Scramble**, or skip.
 
-## 🛠️ Technical Features
+### Daily and free play
 
-- **Responsive Design**: Works on desktop, tablet, and mobile
-- **Sound Effects**: Audio feedback for all interactions
-- **Smooth Animations**: Visual effects for word finding and level completion
-- **Local Storage**: Progress saved automatically
-- **Modern UI**: Dark theme with neon accents and glowing effects
+- **Daily**: the same seed for everyone on a given date. One go. When it ends you
+  get a recap: an emoji grid to share, your Skill and Luck, and every word you
+  played next to the best word AlphaBot found on that board. Stats track your
+  streak and how far you get.
+- **Free play**: a random run, same rules, no stats.
 
-## 📱 Controls
+## For developers
 
-- **Mouse/Touch**: Click letters to select them
-- **Keyboard**: Type words directly in the input field
-- **Enter**: Submit current word
-- **Clear**: Reset current word selection
+No build step, no framework, no dependencies. GitHub Pages serves this folder as is.
 
-## 🎨 Visual Design
+```
+python -m http.server 4321      # then open http://127.0.0.1:4321/
+node --test                     # the test suite (Node 22)
+```
 
-- **Dark Theme**: Easy on the eyes with neon green accents
-- **Glowing Effects**: Interactive elements with subtle glow animations
-- **Particle Effects**: Visual feedback for successful word finds
-- **Smooth Transitions**: Polished screen transitions and animations
+Read [AGENTS.md](AGENTS.md) before changing anything. It has the file map, every
+rule and number as the code implements it, and how the save works.
+[NAMES.md](NAMES.md) lists every glyph, upgrade, bag and boss.
+[ROADMAP-1.0.md](ROADMAP-1.0.md) is how 1.0 got here.
 
-## 🏆 Progression System
+Add `?dev=1` to the URL for developer controls. Runs that use them are marked
+and left out of daily stats.
 
-- **Levels**: Each level requires finding more words to complete
-- **Coins**: Earned by finding words, spent on permanent upgrades
-- **Power-ups**: Temporary boosts available before each game
-- **Achievements**: Track your progress and high scores
+## Credits
 
-## 🚀 Getting Started
-
-1. Open `index.html` in any modern web browser
-2. No installation or setup required
-3. Start playing immediately!
-
-## 🔧 Browser Compatibility
-
-- Chrome 60+
-- Firefox 55+
-- Safari 12+
-- Edge 79+
-
-## 📝 Game Rules
-
-- Words must be at least 3 letters long
-- Letters must be adjacent (horizontally, vertically, or diagonally)
-- Each letter can only be used once per word
-- Words must be in the game's dictionary
-- No proper nouns or abbreviations allowed
-
-Enjoy your word-finding adventure in AlphaBoss! 🎮✨
+- Game by Waggles.
+- Fonts m3x6, m5x7 and m6x11plus by Daniel Linssen.
+- Words: the NWL2020 list, loaded from the
+  [scrabblewords](https://github.com/scrabblewords/scrabblewords) repository.
+- Audio playback: [howler.js](https://howlerjs.com/).
