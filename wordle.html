@@ -2,17 +2,25 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#111d20">
     <title>AlphaBoss: Wordle</title>
-    <link rel="stylesheet" href="gameplay.css?v=1.0.0">
-    <link rel="stylesheet" href="wordle.css?v=1.0.0">
-    <link rel="stylesheet" href="common.css?v=1.0.0">
+    <meta name="description" content="Solve the seeded 5-letter Wordle in up to 6 guesses to earn bonus money.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="gameplay.css?v=1.1.0">
+    <link rel="stylesheet" href="wordle.css?v=1.1.0">
+    <link rel="stylesheet" href="common.css?v=1.1.0">
     <link rel="icon" href="icon.svg" type="image/svg+xml">
 </head>
 <body>
     <main class="screen wordle-screen">
         <header class="wordle-header">
-            <h1 class="wordle-title">WORDLE</h1>
+            <div class="wordle-title-group">
+                <span class="wordle-kicker">BONUS EVENT</span>
+                <h1 class="wordle-title">WORDLE</h1>
+            </div>
             <div class="wordle-money" id="moneyDisplay">$0</div>
         </header>
         <div id="grid-container" class="grid-container" aria-label="Guesses"></div>
@@ -33,7 +41,7 @@
                     <div class="stat-label">Winnings</div>
                 </div>
             </div>
-            <button id="continueBtn" class="btn-continue" type="button">CONTINUE</button>
+            <button id="continueBtn" class="btn-continue" type="button">CONTINUE →</button>
         </div>
     </div>
 
@@ -55,12 +63,12 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.3/howler.min.js"></script>
-    <script src="game-objects.js?v=1.0.0"></script>
-    <script src="definitions.js?v=1.0.0"></script>
-    <script src="words.js?v=1.0.0"></script>
-    <script src="rules.js?v=1.0.0"></script>
-    <script src="shared.js?v=1.0.0"></script>
-    <script src="sound.js?v=1.0.0"></script>
-    <script src="wordle.js?v=1.0.0"></script>
+    <script src="game-objects.js?v=1.1.0"></script>
+    <script src="definitions.js?v=1.1.0"></script>
+    <script src="words.js?v=1.1.0"></script>
+    <script src="rules.js?v=1.1.0"></script>
+    <script src="shared.js?v=1.1.0"></script>
+    <script src="sound.js?v=1.1.0"></script>
+    <script src="wordle.js?v=1.1.0"></script>
 </body>
 </html>

@@ -2,40 +2,52 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#111d20">
     <title>AlphaBoss: Event</title>
-    <link rel="stylesheet" href="event.css?v=1.0.0">
-    <link rel="stylesheet" href="common.css?v=1.0.0">
+    <meta name="description" content="Choose a bonus word challenge to earn extra cash for the shop.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="event.css?v=1.1.0">
+    <link rel="stylesheet" href="common.css?v=1.1.0">
     <link rel="icon" href="icon.svg" type="image/svg+xml">
 </head>
 <body>
     <div class="event-screen">
         <header class="event-header">
-            <h2>EVENT</h2>
-            <p id="eventSub">Pick one. You can't switch once you start.</p>
-            <p class="event-money">MONEY <span id="money">$0</span></p>
+            <span class="event-kicker">BONUS STAGE</span>
+            <h1>EVENT</h1>
+            <p id="eventSub">Pick a side challenge for extra cash. You can't switch once you start.</p>
+            <div class="event-money">BANK <span id="money">$0</span></div>
         </header>
         <main class="event-choices">
             <button id="btnWordle" class="event-choice-btn btn-wordle" type="button">
+                <div class="choice-icon" aria-hidden="true">
+                    <span class="c-sq is-g">W</span><span class="c-sq is-o">O</span><span class="c-sq">R</span>
+                </div>
                 <span class="choice-name">WORDLE</span>
-                <span class="choice-desc">Guess the 5-letter word in 6 tries.</span>
+                <span class="choice-desc">Deduce the seeded 5-letter word in 6 tries.</span>
                 <span class="reward-tag">UP TO +$8</span>
             </button>
             <button id="btnScramble" class="event-choice-btn btn-scramble" type="button">
+                <div class="choice-icon" aria-hidden="true">
+                    <span class="c-tile">A</span><span class="c-tile">B</span><span class="c-tile">C</span>
+                </div>
                 <span class="choice-name">WORD SCRAMBLE</span>
-                <span class="choice-desc">Find 6 words hidden in 5 letters in 2 minutes.</span>
+                <span class="choice-desc">Uncover 6 hidden words from 5 letters in 2 minutes.</span>
                 <span class="reward-tag">$1 A WORD · $8 FOR ALL 6</span>
             </button>
             <button id="btnSkip" class="event-choice-btn btn-skip" type="button">
-                <span class="choice-name">SKIP</span>
-                <span class="choice-desc">No reward. Straight back to the map.</span>
+                <span class="choice-name">SKIP EVENT</span>
+                <span class="choice-desc">No reward. Head straight back to the round map.</span>
             </button>
         </main>
     </div>
-    <script src="game-objects.js?v=1.0.0"></script>
-    <script src="definitions.js?v=1.0.0"></script>
-    <script src="rules.js?v=1.0.0"></script>
-    <script src="shared.js?v=1.0.0"></script>
-    <script src="event.js?v=1.0.0"></script>
+    <script src="game-objects.js?v=1.1.0"></script>
+    <script src="definitions.js?v=1.1.0"></script>
+    <script src="rules.js?v=1.1.0"></script>
+    <script src="shared.js?v=1.1.0"></script>
+    <script src="event.js?v=1.1.0"></script>
 </body>
 </html>

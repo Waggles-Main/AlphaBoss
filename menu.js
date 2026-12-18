@@ -26,33 +26,55 @@
         saveRun(run);
     }
 
-    // --- DAILY ---------------------------------------------------------------
+    // --- DAILY & STREAK BANNER -----------------------------------------------
     const daily = loadRun('daily');
     const number = dailyNumber(today);
     const dailyBtn = byId('dailyBtn');
+    const dailyBadge = byId('dailyBadge');
+    const streakBanner = byId('dailyStreakBanner');
     const oldBtn = byId('finishOldDailyBtn');
     const oldDaily = daily && daily.date !== today && daily.status === 'active' ? daily : null;
-    const record = loadDailyRecords()[today];
+    const allRecords = loadDailyRecords();
+    const record = allRecords[today];
+    const stats = dailyStats(allRecords, today);
+    const dateLabel = new Date(`${today}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+    if (streakBanner) {
+        if (stats.currentStreak >= 2) {
+            streakBanner.textContent = `🔥 ${stats.currentStreak} DAY STREAK · ${stats.winPct}% WIN RATE`;
+            streakBanner.hidden = false;
+        } else if (stats.played > 0) {
+            streakBanner.textContent = `✦ ${stats.played} ${stats.played === 1 ? 'DAILY' : 'DAILIES'} PLAYED · ${ dateLabel.toUpperCase() }`;
+            streakBanner.hidden = false;
+        } else {
+            streakBanner.textContent = `✦ DAILY #${number} · ${dateLabel.toUpperCase()}`;
+            streakBanner.hidden = false;
+        }
+    }
 
     if (daily && daily.date === today) {
         if (daily.status === 'active') {
+            if (dailyBadge) dailyBadge.textContent = 'IN PROGRESS';
             byId('dailyMain').textContent = `CONTINUE DAILY #${number}`;
             byId('dailySub').textContent = stageLabel(daily);
         } else {
+            if (dailyBadge) dailyBadge.textContent = daily.status === 'won' ? '🏆 VICTORY' : 'COMPLETED';
             byId('dailyMain').textContent = `DAILY #${number} DONE`;
-            byId('dailySub').textContent = daily.status === 'won' ? 'You won! See your recap' : `Out in round ${runSummary(daily).round}. See your recap`;
+            byId('dailySub').textContent = daily.status === 'won' ? 'You won! View recap & share' : `Out in round ${runSummary(daily).round} · View recap`;
             dailyBtn.classList.add('done');
         }
         dailyBtn.addEventListener('click', () => go(daily));
     } else if (record) {
         // Finished today on this device, but the save is gone (cleared storage).
+        if (dailyBadge) dailyBadge.textContent = 'COMPLETED';
         byId('dailyMain').textContent = `DAILY #${number} DONE`;
         byId('dailySub').textContent = 'Come back tomorrow';
         dailyBtn.classList.add('done');
         dailyBtn.addEventListener('click', () => byId('statsBtn').click());
     } else {
+        if (dailyBadge) dailyBadge.textContent = `TODAY · ${dateLabel.toUpperCase()}`;
         byId('dailyMain').textContent = `PLAY DAILY #${number}`;
-        byId('dailySub').textContent = 'Same run for everyone today';
+        byId('dailySub').textContent = 'Same seeded run for everyone today';
         dailyBtn.addEventListener('click', () => {
             if (oldDaily && !confirm(`Daily #${oldDaily.dailyNumber} isn't finished. Starting today's ends it where it stands. Start Daily #${number}?`)) return;
             if (oldDaily) forfeit(oldDaily);
@@ -118,7 +140,7 @@
         const records = loadDailyRecords();
         const s = dailyStats(records, today);
         byId('statNumbers').innerHTML = [
-            [s.played, 'Played'], [s.winPct, 'Win %'], [s.currentStreak, 'Day Streak'], [s.maxStreak, 'Best Streak'],
+            [s.played, 'Played'], [`${s.winPct}%`, 'Win %'], [s.currentStreak, 'Streak'], [s.maxStreak, 'Best'],
         ].map(([v, l]) => `<div class="stat"><div class="stat-num">${v}</div><div class="stat-label">${l}</div></div>`).join('');
         const rows = [1, 2, 3, 4, 5, 6, 7, 8].map(r => ({ label: String(r), count: s.distribution[r] || 0 }));
         rows.push({ label: '🏆', count: s.distribution.won || 0, won: true });
@@ -128,11 +150,11 @@
         byId('statDist').innerHTML = rows.map(r => `
             <div class="dist-row">
                 <span class="dist-label">${r.label}</span>
-                <span class="dist-bar${r.label === todayLabel ? ' today' : ''}" style="width:${Math.max(8, Math.round((r.count / max) * 100))}%">${r.count}</span>
+                <span class="dist-bar${r.label === todayLabel ? ' today' : ''}" style="width:${Math.max(9, Math.round((r.count / max) * 100))}%">${r.count}</span>
             </div>`).join('');
         byId('statsNote').textContent = s.played
-            ? 'Bars count the round each daily ended in. 🏆 means you passed the Final Exam.'
-            : 'Play the daily to start your stats. Free play doesn\'t count.';
+            ? 'Bars show the round each daily ended in. 🏆 means you passed Round 8\'s Final Exam.'
+            : 'Play today\'s Daily to start tracking your streak and round distribution.';
     }
 
     if (sessionStorage.getItem('alphaBossSaveCleared')) {

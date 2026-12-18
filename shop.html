@@ -2,39 +2,46 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#111d20">
     <title>AlphaBoss: Shop</title>
+    <meta name="description" content="Spend your winnings on Glyphs, permanent Upgrades, and Tile Grab Bags.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Monoton&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="shop.css?v=1.0.0">
-    <link rel="stylesheet" href="common.css?v=1.0.0">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="shop.css?v=1.1.0">
+    <link rel="stylesheet" href="common.css?v=1.1.0">
     <link rel="icon" href="icon.svg" type="image/svg+xml">
 </head>
 <body>
     <div class="shop-screen" id="shopScreen">
         <header class="shop-header">
-            <div class="shop-title-sign" aria-label="Shop"><span class="fast-flicker">S</span>H<span class="flicker">O</span>P</div>
-            <p id="shopSub">*IMPROVE YOUR RUN*</p>
+            <div class="shop-header-top">
+                <span class="mode-badge" id="modeBadge">SHOP</span>
+                <p id="shopSub">IMPROVE YOUR RUN</p>
+            </div>
+            <h1 class="shop-title-sign" aria-label="Shop"><span class="fast-flicker">S</span>H<span class="flicker">O</span>P</h1>
         </header>
 
         <div class="shop-top-bar">
-            <button class="shop-btn btn-bag" id="btnBag" type="button">BAG</button>
+            <button class="shop-btn btn-bag" id="btnBag" type="button">VIEW BAG</button>
             <div class="money-display">
-                <span class="money-label">MONEY</span>
+                <span class="money-label">BANK</span>
                 <span class="money-value" id="shopMoney">$4</span>
             </div>
         </div>
 
-        <section class="glyphs-section" id="glyphsSection" aria-label="Your glyphs. Click one to sell it.">
+        <section class="glyphs-section" id="glyphsSection" aria-label="Your glyphs. Tap one to inspect or sell.">
             <div class="glyph-slots" id="glyphSlots"></div>
             <div class="glyph-counter" id="glyphCounter">0/5</div>
         </section>
 
         <main class="shop-main">
             <section class="shop-section">
-                <button class="shop-btn btn-reroll" id="btnReroll" type="button">REROLL $5</button>
-                <h2 class="section-title">GLYPHS</h2>
+                <div class="shop-section-head">
+                    <h2 class="section-title">GLYPHS</h2>
+                    <button class="shop-btn btn-reroll" id="btnReroll" type="button">↻ REROLL $5</button>
+                </div>
                 <div class="item-grid" id="items-grid"></div>
             </section>
             <section class="shop-section">
@@ -48,7 +55,7 @@
         </main>
 
         <footer class="shop-footer">
-            <button class="shop-btn btn-continue" id="btnContinue" type="button">CONTINUE</button>
+            <button class="shop-btn btn-continue" id="btnContinue" type="button">CONTINUE →</button>
         </footer>
     </div>
 
@@ -74,7 +81,7 @@
     <div class="modal-overlay" id="bagModalOverlay" role="dialog" aria-modal="true" aria-labelledby="bagTitle">
         <div class="bag-modal">
             <button class="btn-close" id="btnCloseBagModal" type="button" aria-label="Close bag view">&times;</button>
-            <h2 class="bag-title" id="bagTitle">BAG</h2>
+            <h2 class="bag-title" id="bagTitle">TILE BAG</h2>
             <div class="bag-info">
                 <span id="tilesRemainingInfo"></span>
             </div>
@@ -83,11 +90,11 @@
                 <div class="bag-upgrades-grid" id="bagUpgradesGrid"></div>
             </div>
             <div class="sort-container">
-                <span class="sort-label">SORT</span>
+                <span class="sort-label">SORT BY</span>
                 <div class="sort-controls">
-                    <button class="sort-btn active" type="button" data-sort="alpha">A-Z</button>
+                    <button class="sort-btn active" type="button" data-sort="alpha">A–Z</button>
                     <button class="sort-btn" type="button" data-sort="type">TYPE</button>
-                    <button class="sort-btn" type="button" data-sort="value">VALUE</button>
+                    <button class="sort-btn" type="button" data-sort="value">POINTS</button>
                 </div>
             </div>
             <div class="bag-grid-container">
@@ -127,12 +134,12 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.3/howler.min.js"></script>
-    <script src="game-objects.js?v=1.0.0"></script>
-    <script src="definitions.js?v=1.0.0"></script>
-    <script src="rules.js?v=1.0.0"></script>
-    <script src="shared.js?v=1.0.0"></script>
-    <script src="tooltips.js?v=1.0.0"></script>
-    <script src="sound.js?v=1.0.0"></script>
-    <script src="shop.js?v=1.0.0"></script>
+    <script src="game-objects.js?v=1.1.0"></script>
+    <script src="definitions.js?v=1.1.0"></script>
+    <script src="rules.js?v=1.1.0"></script>
+    <script src="shared.js?v=1.1.0"></script>
+    <script src="tooltips.js?v=1.1.0"></script>
+    <script src="sound.js?v=1.1.0"></script>
+    <script src="shop.js?v=1.1.0"></script>
 </body>
 </html>

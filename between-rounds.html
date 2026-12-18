@@ -2,29 +2,45 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AlphaBoss</title>
-    <link rel="stylesheet" href="between-rounds.css?v=1.0.0">
-    <link rel="stylesheet" href="common.css?v=1.0.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#111d20">
+    <title>AlphaBoss: Round Map</title>
+    <meta name="description" content="Plan your route through Quiz, Events, Test, and the Boss Exam.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="between-rounds.css?v=1.1.0">
+    <link rel="stylesheet" href="common.css?v=1.1.0">
     <link rel="icon" href="icon.svg" type="image/svg+xml">
 </head>
 <body>
     <main class="between-rounds-screen">
         <header class="round-header">
             <div class="map-meta">
-                <a class="map-menu" href="index.html">MENU</a>
+                <a class="map-menu" href="index.html">← MENU</a>
                 <span class="mode-badge" id="modeBadge"></span>
                 <span class="map-money" id="money">$0</span>
             </div>
             <h1 class="round-title">ROUND <span id="roundNumber">1</span><span class="round-of">/8</span></h1>
             <div class="round-pips" id="roundPips" aria-hidden="true"></div>
         </header>
+        <section class="map-loadout" id="mapLoadout" aria-label="Your current loadout">
+            <div class="map-loadout-top">
+                <span class="map-loadout-title">LOADOUT</span>
+                <div class="map-loadout-meta">
+                    <span id="glyphCounter">0/5</span>
+                    <span class="map-dot">·</span>
+                    <span id="mapBagSummary">100 tiles</span>
+                </div>
+            </div>
+            <div class="glyph-slots" id="glyphSlots"></div>
+        </section>
         <div id="stageCards" class="stage-cards"></div>
     </main>
-    <script src="game-objects.js?v=1.0.0"></script>
-    <script src="definitions.js?v=1.0.0"></script>
-    <script src="rules.js?v=1.0.0"></script>
-    <script src="shared.js?v=1.0.0"></script>
-    <script src="between-rounds.js?v=1.0.0"></script>
+    <script src="game-objects.js?v=1.1.0"></script>
+    <script src="definitions.js?v=1.1.0"></script>
+    <script src="rules.js?v=1.1.0"></script>
+    <script src="shared.js?v=1.1.0"></script>
+    <script src="between-rounds.js?v=1.1.0"></script>
 </body>
 </html>

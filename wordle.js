@@ -92,9 +92,12 @@
     }
 
     function updateGrid() {
-        const rows = gridContainer.querySelectorAll('.wordle-row');
+        const rowContainers = gridContainer.querySelectorAll('.wordle-row-container');
         for (let i = 0; i < MAX_GUESSES; i++) {
-            const tiles = rows[i].querySelectorAll('.wordle-tile');
+            const row = rowContainers[i].querySelector('.wordle-row');
+            const rewardLabel = rowContainers[i].querySelector('.wordle-reward-label');
+            const tiles = row.querySelectorAll('.wordle-tile');
+            if (rewardLabel) rewardLabel.classList.toggle('passed-row', i < ev.guesses.length);
             if (i < ev.guesses.length) {
                 const guess = ev.guesses[i];
                 const statuses = score(guess);
@@ -103,7 +106,7 @@
                     tiles[j].className = `wordle-tile filled ${statuses[j]}`;
                     updateKeyboard(guess[j], statuses[j]);
                 }
-                rows[i].setAttribute('aria-label', `${guess}: ${statuses.join(', ')}`);
+                row.setAttribute('aria-label', `${guess}: ${statuses.join(', ')}`);
             } else if (i === ev.guesses.length) {
                 for (let j = 0; j < WORD_LENGTH; j++) {
                     tiles[j].textContent = currentGuess[j] || '';
@@ -115,15 +118,27 @@
 
     function handleKey(key) {
         if (!active) return;
-        if (key === 'enter') submitGuess();
-        else if (key === 'backspace') currentGuess = currentGuess.slice(0, -1);
-        else if (/^[a-z]$/.test(key) && currentGuess.length < WORD_LENGTH) currentGuess += key.toUpperCase();
+        if (key === 'enter') {
+            submitGuess();
+            return;
+        }
+        if (key === 'backspace') {
+            if (currentGuess.length) {
+                currentGuess = currentGuess.slice(0, -1);
+                playSound('tileClick', { rate: 0.86 });
+                hapticTap(5);
+            }
+        } else if (/^[a-z]$/.test(key) && currentGuess.length < WORD_LENGTH) {
+            currentGuess += key.toUpperCase();
+            playSound('tileClick', { rate: 1 + (currentGuess.length - 1) * 0.05 });
+            hapticTap(6);
+        }
         updateGrid();
     }
 
     function submitGuess() {
         if (currentGuess.length !== WORD_LENGTH) { showErrorToast('Not enough letters'); return; }
-        if (!dict.set.has(currentGuess)) { showErrorToast('Not in word list'); playSound('error'); return; }
+        if (!dict.set.has(currentGuess)) { showErrorToast('Not in word list'); playSound('error'); hapticTap(18); return; }
         ev.guesses.push(currentGuess);
         currentGuess = '';
         saveRun(run);
@@ -131,7 +146,7 @@
         const last = ev.guesses[ev.guesses.length - 1];
         if (last === solution) endGame(true);
         else if (ev.guesses.length >= MAX_GUESSES) endGame(false);
-        else playSound('tileClick');
+        else playSound('button');
     }
 
     function endGame(won) {
@@ -150,7 +165,7 @@
         document.getElementById('statGuesses').textContent = won ? `${count}/6` : 'X/6';
         const moneyEl = document.getElementById('statMoney');
         moneyEl.textContent = `+$${reward}`;
-        moneyEl.style.color = reward > 0 ? 'var(--accent-green)' : 'var(--muted)';
+        moneyEl.style.color = reward > 0 ? '#79ebb4' : 'var(--muted)';
         document.getElementById('moneyDisplay').textContent = formatMoney(run.money);
         setTimeout(() => {
             resultModal.style.display = 'flex';

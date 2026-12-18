@@ -1,6 +1,93 @@
-/* Shared by every page: loading card, toasts, focus rings, small badges.
-   Page stylesheets load first; this file only adds, it doesn't restyle. */
+/* ==========================================================================
+   COMMON DESIGN SYSTEM & SHARED UI
+   Loaded after each page's stylesheet on all 8 screens.
+   Typography: Outfit (tiles, display, numbers) + Plus Jakarta Sans (body, UI).
+   ========================================================================== */
 
+:root {
+    --font-display: 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+    --bg-deep: #0b1315;
+    --bg: #111d20;
+    --bg-elevated: #1a2a2e;
+    --panel: rgba(27, 42, 46, 0.92);
+    --panel-dark: #1b2a2e;
+    --panel-soft: #24373c;
+    --panel-border: rgba(255, 255, 255, 0.1);
+    --panel-highlight: rgba(255, 255, 255, 0.08);
+
+    --ink: #eef5f6;
+    --ink-soft: #cbd8da;
+    --muted: #94aab0;
+
+    --accent-blue: #268ff2;
+    --accent-blue-deep: #1461b0;
+    --accent-red: #f0564a;
+    --accent-red-deep: #b33228;
+    --accent-green: #2ab576;
+    --accent-green-deep: #197e4f;
+    --accent-orange: #f5931e;
+    --accent-orange-deep: #b86306;
+    --accent-purple: #7268c8;
+    --accent-purple-deep: #4c4396;
+    --accent-rare: #c55ee3;
+    --accent-rare-deep: #8732a1;
+
+    --tile-face: linear-gradient(180deg, #fffdf9 0%, #f1eadf 100%);
+    --tile-ink: #162528;
+    --tile-border: #d5cbb9;
+    --tile-lip: #b4a996;
+
+    --chip-face: linear-gradient(180deg, #ffc164 0%, #f5911c 100%);
+    --chip-lip: #b56105;
+
+    --shadow: rgba(4, 10, 12, 0.62);
+    --app-max-w: 430px;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+body {
+    font-family: var(--font-body);
+    color: var(--ink);
+    background-color: var(--bg);
+    background-image:
+        radial-gradient(120% 70% at 50% 0%, rgba(44, 78, 84, 0.52) 0%, rgba(17, 29, 32, 0) 62%),
+        radial-gradient(90% 60% at 50% 100%, rgba(10, 18, 20, 0.85) 0%, transparent 70%);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+}
+
+/* Subtle tactile paper/slate grain so surfaces never look flat */
+body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.028;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+body > * {
+    position: relative;
+    z-index: 1;
+}
+
+/* Tabular numbers everywhere scores, money, timers, and stats change */
+.score-value, .target-value, .pill-value, .calc-value, .calc-total,
+.money-value, .map-money, .detail-value, .stat-num, .num-val,
+.rating-val, .w-score, .info-value, .next-daily, .next {
+    font-variant-numeric: tabular-nums;
+}
+
+/* --- LOADING OVERLAY --- */
 .ab-loading {
     position: fixed;
     inset: 0;
@@ -8,149 +95,424 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(8, 12, 12, 0.82);
+    padding: 20px;
+    background: rgba(8, 14, 16, 0.84);
+    backdrop-filter: blur(6px);
 }
 .ab-loading-card {
-    background: #2e3a3c;
-    color: #e8f2f3;
-    border-radius: 16px;
-    padding: 24px 28px;
-    max-width: 320px;
+    background: var(--panel-dark);
+    color: var(--ink);
+    border-radius: 18px;
+    padding: 26px 28px;
+    max-width: 330px;
+    width: 100%;
     text-align: center;
-    box-shadow: 0 6px 0 rgba(0, 0, 0, 0.5);
+    border: 1px solid var(--panel-border);
+    box-shadow: inset 0 1px 0 var(--panel-highlight), 0 8px 0 var(--shadow), 0 16px 32px rgba(0, 0, 0, 0.45);
 }
-.ab-loading-text { font-family: m6x11plus, sans-serif; font-size: 22px; letter-spacing: 1px; }
-.ab-loading-sub { font-family: m5x7, sans-serif; font-size: 22px; color: #a3b3b7; margin: 10px 0 16px; }
+.ab-loading-text {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: 0.06em;
+}
+.ab-loading-sub {
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--muted);
+    margin: 10px 0 18px;
+}
 .ab-loading-retry {
     appearance: none;
     border: 0;
     border-radius: 12px;
-    padding: 10px 22px;
-    background: #1f8df2;
+    padding: 12px 24px;
+    background: linear-gradient(180deg, #3ba0ff 0%, var(--accent-blue) 100%);
     color: #fff;
-    font-family: m6x11plus, sans-serif;
-    font-size: 20px;
-    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.5);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 0.05em;
+    box-shadow: 0 4px 0 var(--accent-blue-deep);
     cursor: pointer;
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+.ab-loading-retry:active {
+    transform: translateY(2px);
+    box-shadow: 0 2px 0 var(--accent-blue-deep);
 }
 
+/* --- TOASTS --- */
 .ab-toast-host {
     position: fixed;
     left: 50%;
-    top: 18%;
+    top: max(14%, 64px);
     transform: translateX(-50%);
     z-index: 15000;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     pointer-events: none;
+    width: min(92vw, 380px);
 }
 .ab-toast {
-    font-family: m6x11plus, sans-serif;
-    font-size: 20px;
-    padding: 6px 14px;
-    border-radius: 10px;
-    background: #2e3a3c;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+    padding: 9px 16px;
+    border-radius: 999px;
+    background: #24363b;
     color: #fff;
-    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.5);
-    animation: ab-toast 2.2s ease-out forwards;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.48), 0 10px 24px rgba(0, 0, 0, 0.35);
+    animation: ab-toast 2.2s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+    text-align: center;
 }
-.ab-toast-money { background: #fd8c1f; }
-.ab-toast-error { background: #ff5f4f; }
+.ab-toast-money {
+    background: linear-gradient(180deg, #ffaa3b 0%, #e67e0d 100%);
+    color: #1a1103;
+    border-color: rgba(255, 240, 200, 0.45);
+}
+.ab-toast-error {
+    background: linear-gradient(180deg, #ff6c61 0%, #d93e33 100%);
+    color: #fff;
+    border-color: rgba(255, 210, 205, 0.35);
+}
 @keyframes ab-toast {
-    0% { opacity: 0; transform: translateY(8px); }
-    10% { opacity: 1; transform: translateY(0); }
-    80% { opacity: 1; }
-    100% { opacity: 0; transform: translateY(-16px); }
+    0% { opacity: 0; transform: translateY(10px) scale(0.92); }
+    12% { opacity: 1; transform: translateY(0) scale(1); }
+    80% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-14px) scale(0.96); }
 }
 
-/* Keyboard focus is always visible. */
+/* --- ACCESSIBLE KEYBOARD FOCUS --- */
 button:focus-visible, a:focus-visible, input:focus-visible, [role="button"]:focus-visible {
-    outline: 3px solid #fd8c1f;
+    outline: 3px solid var(--accent-orange);
     outline-offset: 2px;
 }
 
-/* Board tiles are buttons now; strip the browser's button look. */
+/* --- BOARD BUTTON RESET & SHARED STATES --- */
 button.tile {
     appearance: none;
     font: inherit;
     color: inherit;
     cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
 }
 button.tile:disabled { cursor: default; }
-.tile.empty .tile-animator { opacity: 0.15; box-shadow: none; }
+.tile.empty .tile-animator {
+    opacity: 1;
+    background: rgba(10, 18, 20, 0.42);
+    border: 1px dashed rgba(255, 255, 255, 0.1);
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45);
+}
 .grid.short-board { aspect-ratio: 4 / 3; }
 
-/* The Capital's pinned first letter, Stuck Key's tile, blotted tiles. */
-.chip.chip-capital { background: #7a73bb; color: #fff; cursor: default; }
-.chip.chip-stuck { box-shadow: 0 0 0 3px #ff5f4f inset; }
-.chip.chip-blotted { background: #757575; color: #424242; }
+/* The Capital's pinned first letter, Stuck Key's tile, blotted tiles */
+.chip.chip-capital {
+    background: linear-gradient(180deg, #8b82dc 0%, #645ab8 100%);
+    color: #fff;
+    border-color: #a69ff0;
+    box-shadow: 0 3px 0 #443b8a;
+    cursor: default;
+}
+.chip.chip-stuck {
+    box-shadow: 0 3px 0 var(--chip-lip), 0 0 0 2px var(--accent-red) inset;
+}
+.chip.chip-blotted {
+    background: linear-gradient(180deg, #5f6769 0%, #454c4e 100%);
+    color: #b7c0c2;
+    border-color: #6d7678;
+    box-shadow: 0 3px 0 #2a2f30;
+    text-decoration: line-through;
+}
 
+/* --- WORD PREVIEW BAR --- */
+.word-preview-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 26px;
+}
 .word-preview {
-    min-height: 22px;
+    min-height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     text-align: center;
-    font-family: m6x11plus, sans-serif;
-    font-size: 20px;
-    letter-spacing: 2px;
-    color: #a3b3b7;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 16px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    padding: 2px 10px;
+    border-radius: 999px;
+    transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
 }
-.word-preview.valid { color: #56a67a; }
-
-.boss-rule {
-    margin: 6px 0 0;
-    padding: 6px 10px;
-    border-radius: 10px;
-    background: rgba(255, 95, 79, 0.18);
-    border: 1px solid rgba(255, 95, 79, 0.5);
-    font-family: m5x7, sans-serif;
-    font-size: 20px;
-    line-height: 1;
-    color: #ffd9d4;
-    text-align: center;
+.word-preview:empty {
+    padding: 0;
 }
-.boss-rule strong { font-family: m6x11plus, sans-serif; font-weight: normal; color: #ff5f4f; margin-right: 4px; }
-
-.mode-badge {
-    display: inline-block;
-    font-family: m6x11plus, sans-serif;
+.word-preview.valid {
+    color: #d9fff0;
+    background: rgba(42, 181, 118, 0.22);
+    border: 1px solid rgba(42, 181, 118, 0.48);
+    transform: scale(1.03);
+}
+.word-preview.valid::before {
+    content: '✓';
+    color: #52e59f;
     font-size: 13px;
-    letter-spacing: 1px;
-    padding: 2px 8px;
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.1);
-    color: #a3b3b7;
+    letter-spacing: 0;
 }
 
+/* --- BOSS RULE CALLOUT --- */
+.boss-rule {
+    margin: 6px 0 4px;
+    padding: 7px 12px;
+    border-radius: 10px;
+    background: linear-gradient(90deg, rgba(240, 86, 74, 0.2) 0%, rgba(240, 86, 74, 0.12) 100%);
+    border: 1px solid rgba(240, 86, 74, 0.45);
+    font-family: var(--font-body);
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.35;
+    color: #ffe3df;
+    text-align: center;
+}
+.boss-rule strong {
+    font-family: var(--font-display);
+    font-weight: 800;
+    color: #ff8077;
+    margin-right: 5px;
+    letter-spacing: 0.02em;
+}
+
+/* --- MODE BADGE & META BUTTONS --- */
+.round-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    gap: 8px;
+}
+.mode-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: var(--ink-soft);
+}
+.mode-badge.is-daily {
+    background: rgba(245, 147, 30, 0.16);
+    border-color: rgba(245, 147, 30, 0.45);
+    color: #ffc278;
+}
 .help-btn {
     appearance: none;
-    border: 0;
-    width: 26px;
-    height: 26px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    width: 28px;
+    height: 28px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.12);
-    color: #e8f2f3;
-    font-family: m6x11plus, sans-serif;
-    font-size: 16px;
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 14px;
     cursor: pointer;
+    display: inline-grid;
+    place-items: center;
+    transition: background-color 0.15s ease, transform 0.1s ease;
+    touch-action: manipulation;
+}
+.help-btn:hover { background: rgba(255, 255, 255, 0.2); }
+.help-btn:active { transform: scale(0.94); }
+
+/* --- BOSS PORTRAITS & EMBLEMS --- */
+.boss-portrait {
+    position: relative;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 28%, #ff7b70 0%, #d93f34 65%, #8f2018 100%);
+    border: 2px solid rgba(255, 255, 255, 0.26);
+    box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.3), 0 3px 0 rgba(0, 0, 0, 0.45);
+    overflow: hidden;
+    flex-shrink: 0;
+}
+.boss-portrait:not([data-boss]) {
+    background: radial-gradient(circle at 32% 28%, #4da6ff 0%, #1e70c7 68%, #12447a 100%);
+}
+.boss-portrait[data-boss="boss_the_wheel"] {
+    background: radial-gradient(circle at 32% 28%, #546066 0%, #262e33 68%, #101517 100%);
+}
+.boss-portrait[data-boss="boss_the_elbow"],
+.boss-portrait[data-boss="boss_the_wall"] {
+    background: radial-gradient(circle at 32% 28%, #968ce6 0%, #5e54b3 68%, #383075 100%);
+}
+.boss-portrait[data-boss="boss_late_fee"],
+.boss-portrait[data-boss="boss_the_water"] {
+    background: radial-gradient(circle at 32% 28%, #ffb042 0%, #d6760b 68%, #854603 100%);
+}
+.boss-portrait[data-boss="boss_writers_block"],
+.boss-portrait[data-boss="boss_stuck_key"] {
+    background: radial-gradient(circle at 32% 28%, #ff6188 0%, #b8254c 62%, #590d22 100%);
+    border-color: #ffd479;
+    box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.35), 0 0 12px rgba(255, 180, 70, 0.35), 0 3px 0 rgba(0, 0, 0, 0.5);
+}
+.boss-emblem-svg {
+    width: 72%;
+    height: 72%;
+    display: block;
+    pointer-events: none;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
 }
 
-/* Glyph tray: rarity and the boss block. */
-button.glyph-slot { appearance: none; font-family: m6x11plus, sans-serif; color: #fff; padding: 0; }
-button.glyph-slot.filled { cursor: pointer; }
-.glyph-slot.rarity-uncommon { background-color: #56a67a; }
-.glyph-slot.rarity-rare { background-color: #b05cd6; }
-.glyph-slot.blocked { opacity: 0.35; text-decoration: line-through; }
-.glyph-tooltip-rarity[data-rarity="Uncommon"] { color: #56a67a; }
-.glyph-tooltip-rarity[data-rarity="Rare"] { color: #b05cd6; }
+/* --- GLYPH TRAY, RARITY & SYNERGY JUICE --- */
+button.glyph-slot {
+    appearance: none;
+    font-family: var(--font-display);
+    font-weight: 800;
+    color: #fff;
+    padding: 0;
+    border-radius: 10px;
+    background: rgba(9, 16, 18, 0.45);
+    border: 1.5px dashed rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45);
+    position: relative;
+    transition: transform 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.2), box-shadow 0.16s ease, filter 0.16s ease;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+button.glyph-slot.filled {
+    cursor: pointer;
+    border-style: solid;
+    border-color: rgba(255, 255, 255, 0.28);
+    background: linear-gradient(180deg, #3a9ef7 0%, #1b74cb 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 3px 0 #104982, 0 5px 10px rgba(0, 0, 0, 0.3);
+}
+button.glyph-slot.filled:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.08);
+}
+button.glyph-slot.filled:active {
+    transform: translateY(1px);
+}
+.glyph-slot.rarity-uncommon.filled {
+    background: linear-gradient(180deg, #3ac987 0%, #1f945d 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 3px 0 #125c39, 0 5px 10px rgba(0, 0, 0, 0.3);
+}
+.glyph-slot.rarity-rare.filled {
+    background: linear-gradient(180deg, #d774f2 0%, #9b3ec2 100%);
+    border-color: rgba(255, 232, 175, 0.55);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 3px 0 #61207d, 0 5px 12px rgba(155, 62, 194, 0.35);
+}
+.glyph-slot.blocked {
+    opacity: 0.35;
+    filter: grayscale(0.7);
+    text-decoration: line-through;
+}
+/* Live highlight when currently selected tiles trigger this glyph */
+.glyph-slot.active-synergy {
+    transform: translateY(-3px) scale(1.05);
+    border-color: #ffd875 !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 4px 0 rgba(0, 0, 0, 0.45), 0 0 0 2px rgba(255, 210, 95, 0.65), 0 0 14px rgba(255, 190, 60, 0.45) !important;
+}
+/* Trigger bounce when word is played */
+.glyph-slot.glyph-firing {
+    animation: glyph-fire-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+@keyframes glyph-fire-pop {
+    0% { transform: scale(1); }
+    35% { transform: translateY(-8px) scale(1.2) rotate(-4deg); filter: brightness(1.3); }
+    70% { transform: translateY(1px) scale(0.96) rotate(2deg); }
+    100% { transform: scale(1); }
+}
+.glyph-pop-badge {
+    position: absolute;
+    left: 50%;
+    top: -8px;
+    transform: translate(-50%, 0);
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 11px;
+    white-space: nowrap;
+    color: #fff;
+    background: var(--accent-blue);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+    z-index: 40;
+    animation: glyph-badge-float 0.85s ease-out forwards;
+}
+.glyph-pop-badge.is-mult { background: var(--accent-red); }
+.glyph-pop-badge.is-xmult { background: var(--accent-rare); }
+@keyframes glyph-badge-float {
+    0% { opacity: 0; transform: translate(-50%, 6px) scale(0.7); }
+    20% { opacity: 1; transform: translate(-50%, -6px) scale(1.08); }
+    80% { opacity: 1; transform: translate(-50%, -18px) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -26px) scale(0.92); }
+}
 
-.btn-play.ready { filter: brightness(1.15); }
-.btn:disabled, .pill:disabled { opacity: 0.55; cursor: default; }
+.glyph-tooltip-rarity[data-rarity="Common"] { color: #67b7ff; }
+.glyph-tooltip-rarity[data-rarity="Uncommon"] { color: #53d999; }
+.glyph-tooltip-rarity[data-rarity="Rare"] { color: #e28aff; }
+
+.btn-play.ready {
+    filter: brightness(1.08);
+    background: linear-gradient(180deg, #38cf89 0%, #219d63 100%);
+}
+.btn-play.lethal-ready {
+    background: linear-gradient(180deg, #ffbe42 0%, #ef8411 100%) !important;
+    color: #1c1102 !important;
+    box-shadow: 0 4px 0 #a85602, 0 0 18px rgba(255, 174, 52, 0.55) !important;
+}
+.btn:disabled, .pill:disabled { opacity: 0.5; cursor: default; }
 
 .dev-panel[hidden] { display: none !important; }
 
+.option-link {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--accent-orange);
+    text-decoration: none;
+}
+.option-link:hover { text-decoration: underline; }
+.option-note {
+    font-family: var(--font-body);
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.tooltip-value-color { color: #5cb3ff; font-weight: 700; }
+.tooltip-mult-color { color: #ff766b; font-weight: 700; }
+.tooltip-mult-mult-color { color: #b7aff7; font-weight: 700; }
+.tooltip-money-color { color: #ffad47; font-weight: 700; }
+
+/* An unopened glyph tooltip is invisible; it must not take clicks either. */
+.glyph-action-tooltip:not(.visible) { pointer-events: none; visibility: hidden; }
+
 @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
     .ab-toast { animation: none !important; }
 }
 
@@ -158,25 +520,3 @@ button.glyph-slot.filled { cursor: pointer; }
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
     overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
 }
-
-.round-meta {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 4px;
-}
-.option-link {
-    font-family: m6x11plus, sans-serif;
-    font-size: 18px;
-    color: #fd8c1f;
-    text-decoration: none;
-}
-.option-note { font-family: m5x7, sans-serif; font-size: 18px; color: #a3b3b7; }
-
-.tooltip-value-color { color: #1f8df2; }
-.tooltip-mult-color { color: #ff5f4f; }
-.tooltip-mult-mult-color { color: #9d96e0; }
-.tooltip-money-color { color: #fd8c1f; }
-
-/* An unopened glyph tooltip is invisible; it must not take clicks either. */
-.glyph-action-tooltip:not(.visible) { pointer-events: none; visibility: hidden; }

@@ -14,6 +14,11 @@
     let selected = null; // { kind, slot, id }
 
     const isFinalShop = run.round === FINAL_ROUND && run.stageIndex >= 3;
+    const badge = byId('modeBadge');
+    if (badge) {
+        badge.textContent = run.mode === 'daily' ? `DAILY #${run.dailyNumber}` : 'FREE PLAY';
+        badge.classList.toggle('is-daily', run.mode === 'daily');
+    }
     byId('shopSub').textContent = `ROUND ${run.round} · NEXT: ${isFinalExam(run.round, run.stageIndex) ? 'FINAL EXAM' : STAGES[run.stageIndex].label.toUpperCase()}`;
 
     // --- WHAT'S FOR SALE -----------------------------------------------------
@@ -25,7 +30,7 @@
         }
         if (kind === 'upgrade') {
             const u = ALL_UPGRADES.find(x => x.id === id);
-            return { name: u.name, description: u.description, cost: u.purchaseCost, label: 'UPGRADE', mark: '⇧' };
+            return { name: u.name, description: u.description, cost: u.purchaseCost, label: 'PERMANENT UPGRADE', mark: '⇧' };
         }
         const b = ALL_GRAB_BAGS.find(x => x.id === id);
         return { name: b.name, description: b.description, cost: b.purchaseCost, label: 'GRAB BAG', mark: b.type === 'Glyph' ? '✦' : 'Aa' };
@@ -58,7 +63,10 @@
                 <div class="item-name">${escapeHtml(item.name)}</div>
                 <div class="item-graphic">${escapeHtml(item.mark)}</div>
                 <div class="item-price">${sold ? 'SOLD' : `$${item.cost}`}</div>`;
-            if (!sold) el.addEventListener('click', () => openItem(kind, slot, id));
+            if (!sold) el.addEventListener('click', () => {
+                playSound('tileClick', { rate: 1.05 });
+                openItem(kind, slot, id);
+            });
             gridEl.appendChild(el);
         });
     }
@@ -69,7 +77,7 @@
         renderSection(byId('upgrades-grid'), 'upgrade', shop.upgrades);
         renderSection(byId('grabbags-grid'), 'bag', shop.bags);
         const cost = rerollCost(run);
-        rerollBtn.textContent = `REROLL $${cost}`;
+        rerollBtn.textContent = `↻ REROLL $${cost}`;
         rerollBtn.disabled = !canAfford(run, cost);
         renderGlyphTray(run);
     }
@@ -112,6 +120,7 @@
             run.upgrades[id] = true;
         }
         closeItem();
+        hapticTap(12);
         if (kind === 'bag') {
             openPack(run, id, slot);
             saveRun(run);
@@ -136,7 +145,7 @@
         const picks = Math.max(0, Math.min(pack.picks, pack.items.length));
         const chosen = new Set();
         byId('packOpenTitle').textContent = bag.name.toUpperCase();
-        byId('packOpenSubtitle').textContent = picks === pack.items.length ? `All ${picks} go in your ${isGlyph ? 'tray' : 'bag'}.` : `Choose ${picks} of ${pack.items.length}.`;
+        byId('packOpenSubtitle').textContent = picks === pack.items.length ? `All ${picks} go in your ${isGlyph ? 'tray' : 'bag'}.` : `Tap to choose ${picks} of ${pack.items.length}.`;
         const grid = byId('packOpenGrid');
         const detail = byId('packOpenDetail');
         const confirmBtn = byId('packOpenConfirm');
@@ -157,20 +166,21 @@
                 const info = glyphInfo({ id: item, state: new GLYPH_MAP[item]().initialState() }, run);
                 el.classList.add(`rarity-${info.rarity.toLowerCase()}`);
                 el.innerHTML = `<div class="item-name">${escapeHtml(info.name)}</div><div class="item-graphic">${escapeHtml(glyphMark(item, info.name))}</div>`;
-                desc = `${info.name}: ${info.description}`;
+                desc = `${info.name} (${info.rarity}): ${info.description}`;
             } else {
-                const letter = item.letter === 'Q' ? 'Qu' : item.letter === '_' ? '' : item.letter;
+                const letter = item.letter === 'Q' ? 'Qu' : item.letter === '_' ? '?' : item.letter;
                 el.innerHTML = `${letter}<span class="val">${item.value + item.mult}</span>`;
                 el.classList.add('pack-tile');
                 if (item.modifier === 'booster') el.classList.add('enhanced-booster');
-                if (item.modifier === 'multiplier') el.insertAdjacentHTML('beforeend', '<div class="mult-icon">×</div>');
-                desc = `${item.letter === '_' ? 'Blank (any letter)' : item.letter === 'Q' ? 'Q (plays as QU)' : item.letter}, ${item.value + item.mult} points${item.modifier === 'booster' ? ', Booster' : item.modifier === 'multiplier' ? ', Multiplier ×2' : ''}`;
+                if (item.modifier === 'multiplier') el.insertAdjacentHTML('beforeend', '<div class="mult-icon">×2</div>');
+                desc = `${item.letter === '_' ? 'Blank (any letter)' : item.letter === 'Q' ? 'Q (plays as QU)' : item.letter}, ${item.value + item.mult} points${item.modifier === 'booster' ? ', Booster (+10)' : item.modifier === 'multiplier' ? ', Multiplier (×2)' : ''}`;
             }
             el.setAttribute('aria-label', desc);
             el.addEventListener('mouseenter', () => { detail.textContent = desc; });
             el.addEventListener('focus', () => { detail.textContent = desc; });
             el.addEventListener('click', () => {
                 detail.textContent = desc;
+                playSound('tileClick');
                 if (picks === pack.items.length) return;
                 if (chosen.has(i)) { chosen.delete(i); el.classList.remove('selected'); }
                 else if (chosen.size < picks) { chosen.add(i); el.classList.add('selected'); }
@@ -191,6 +201,7 @@
                 if (isGlyph) addGlyph(run, item);
                 else addTileToBag(run, item);
             });
+            playSound('success');
             closePack();
             showToast(isGlyph ? 'GLYPH ADDED' : `${chosen.size} TILE${chosen.size === 1 ? '' : 'S'} ADDED TO YOUR BAG`, 'money');
         };
@@ -215,6 +226,7 @@
         if (!rerollShop(run)) { showToast('NOT ENOUGH MONEY', 'error'); return; }
         saveRun(run);
         playSound('button');
+        hapticTap(10);
         render();
     });
     byId('itemBuy').addEventListener('click', buySelected);
@@ -222,6 +234,7 @@
     itemOverlay.addEventListener('click', e => { if (e.target === itemOverlay) closeItem(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeItem(); });
     byId('btnContinue').addEventListener('click', () => {
+        playSound('button');
         run.shop = null;
         goToScreen(run, 'map');
     });

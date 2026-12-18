@@ -219,7 +219,7 @@ function loadDictionaryWithUI() {
     });
 }
 
-// --- SOUND SETTINGS ----------------------------------------------------------
+// --- SOUND & HAPTICS ---------------------------------------------------------
 
 function savedVolume(key, fallback) {
     const v = parseFloat(localStorage.getItem(key));
@@ -244,9 +244,18 @@ function applySavedVolumes() {
     setSfxVolume(savedVolume('alphaBossSfxVolume', 0.7));
 }
 
-function playSound(name) {
+function playSound(name, opts) {
     const s = sounds[name];
-    if (s && typeof s.play === 'function') s.play();
+    if (s && typeof s.play === 'function') {
+        const id = s.play();
+        if (opts && opts.rate && typeof s.rate === 'function') s.rate(opts.rate, id);
+    }
+}
+
+function hapticTap(ms = 8) {
+    try {
+        if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(ms);
+    } catch (e) { /* ignored on unsupported browsers */ }
 }
 
 function unlockAudioOnce() {
@@ -300,6 +309,35 @@ function formatMoney(n) { return n < 0 ? `-$${Math.abs(n)}` : `$${n}`; }
 
 function formatNumber(n) { return Number(n || 0).toLocaleString('en-US'); }
 
+// --- CUSTOM BOSS & PROCTOR EMBLEMS -------------------------------------------
+
+const BOSS_EMBLEMS = {
+    proctor: `<svg class="boss-emblem-svg" viewBox="0 0 36 36" fill="none"><path d="M18 6L4 13L18 20L32 13L18 6Z" fill="#fff"/><path d="M10 16.5V23.5C10 26 13.6 28 18 28C22.4 28 26 26 26 23.5V16.5L18 20.5L10 16.5Z" fill="rgba(255,255,255,0.82)"/><path d="M29 14.5V23" stroke="#ffd479" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+    boss_the_elbow: `<svg class="boss-emblem-svg" viewBox="0 0 36 36" fill="none"><rect x="7" y="7" width="22" height="22" rx="5" stroke="#fff" stroke-width="2.2" fill="rgba(255,255,255,0.14)"/><path d="M13 25L18 11L23 25M14.8 20.5H21.2" stroke="#ffd875" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    boss_the_hook: `<svg class="boss-emblem-svg" viewBox="0 0 36 36" fill="none"><rect x="8" y="6" width="20" height="11" rx="2.5" fill="#fff"/><rect x="6" y="15" width="24" height="5" rx="2" fill="#1b2628"/><path d="M10 20V29M14 20V27M18 20V30M22 20V26M26 20V29" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+    boss_the_wall: `<svg class="boss-emblem-svg" viewBox="0 0 36 36" fill="none"><rect x="7" y="8" width="22" height="6" rx="2" fill="#fff"/><rect x="7" y="15.5" width="22" height="6" rx="2" fill="rgba(255,255,255,0.86)"/><rect x="7" y="23" width="22" height="6" rx="2" fill="#ffd479"/><path d="M11 11H22M11 18.5H20M11 26H23" stroke="#362c6e" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    boss_the_wheel: `<svg class="boss-emblem-svg" viewBox="0 0 36 36" fill="none"><path d="M18 7C21 7 22.5 10.5 25.5 11C28.5 11.5 30 14.5 28 17.5C26.5 20 29 23.5 26.5 26C24 28.5 20.5 26.5 18 28.5C15.5 30.5 11.5 28 10 25C8.5 22 6.5 19 8.5 16C10.5 13 11 9.5 14 8.5C15.8 7.8 16.5 7 18 7Z" fill="#fff" opacity="0.92"/><circle cx="27.5" cy="8.5" r="2" fill="#fff"/><circle cx="8" cy="27" r="1.6" fill="#fff"/></svg>`,
+    boss_the_water: `<svg class="boss-emblem-svg" viewBox="0 0 36 36" fill="none"><path d="M18 7C18 7 9 17.2 9 23C9 27.9 13 31 18 31C23 31 27 27.9 27 23C27 17.2 18 7 18 7Z" stroke="#fff" stroke-width="2.3" fill="rgba(255,255,255,0.12)"/><path d="M10 27L26 11" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>`,
+    boss_the_margin: `<svg class="boss-emblem-svg" viewBox="0 0 36 36" fill="none"><rect x="7" y="7" width="22" height="22" rx="3" stroke="#fff" stroke-width="2.2"/><path d="M13 7V29M7 13H29" stroke="#ffd479" stroke-width="2.2"/><path d="M20 21L25 21M22.5 18.5V23.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>`,
+    boss_the_deadline: `<svg class="boss-emblem-svg" viewBox="0 0 36 36" fill="none"><circle cx="18" cy="19.5" r="10.5" stroke="#fff" stroke-width="2.4" fill="rgba(255,255,255,0.12)"/><path d="M15 6.5H21M18 6.5V9" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M18 19.5V13.5M18 19.5L22.5 22" stroke="#ffd875" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+    boss_late_fee: `<svg class="boss-emblem-svg" viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="11" stroke="#fff" stroke-width="2.3" fill="rgba(255,255,255,0.14)"/><path d="M18 11V25M21.5 14.2C21.5 12.8 19.9 12 18 12C16 12 14.5 12.9 14.5 14.5C14.5 17.5 21.5 17 21.5 20.5C21.5 22.2 19.9 23.2 18 23.2C15.9 23.2 14.3 22.2 14.3 20.6" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/></svg>`,
+    boss_red_pen: `<svg class="boss-emblem-svg" viewBox="0 0 36 36" fill="none"><path d="M23.5 7.5L28.5 12.5L15 26L8.5 27.5L10 21L23.5 7.5Z" fill="#fff"/><path d="M8.5 27.5L12.5 23.5" stroke="#b3241a" stroke-width="2" stroke-linecap="round"/><path d="M9 29.5H27" stroke="#ffd479" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+    boss_writers_block: `<svg class="boss-emblem-svg" viewBox="0 0 36 36" fill="none"><rect x="9" y="16" width="18" height="13" rx="3.5" fill="#fff"/><path d="M13 16V12.5C13 9.7 15.2 7.5 18 7.5C20.8 7.5 23 9.7 23 12.5V16" stroke="#ffd479" stroke-width="2.6" stroke-linecap="round"/><circle cx="18" cy="21.5" r="2" fill="#8f1b3b"/><path d="M18 23V26" stroke="#8f1b3b" stroke-width="2" stroke-linecap="round"/></svg>`,
+    boss_stuck_key: `<svg class="boss-emblem-svg" viewBox="0 0 36 36" fill="none"><rect x="8" y="11" width="20" height="18" rx="4" fill="rgba(0,0,0,0.35)"/><rect x="8" y="8" width="20" height="18" rx="4" fill="#fff"/><path d="M15 13V21M15 17.5L21 13M17 16L21.5 21" stroke="#8f1b3b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M27 6L30 4M6 9L4 7" stroke="#ffd479" stroke-width="2" stroke-linecap="round"/></svg>`,
+};
+
+function bossEmblemSvg(bossId) {
+    return BOSS_EMBLEMS[bossId] || BOSS_EMBLEMS.proctor;
+}
+
+function renderBossPortrait(el, bossId) {
+    if (!el) return;
+    if (bossId) el.dataset.boss = bossId;
+    else delete el.dataset.boss;
+    const target = el.querySelector('.boss-emblem') || el;
+    target.innerHTML = bossEmblemSvg(bossId);
+}
+
 /** The short mark drawn on a glyph's card. */
 const GLYPH_MARKS = {
     glyph_cedille: 'Ç', glyph_ditto: '〃', glyph_guillemets: '«»', glyph_abecedarian: 'ABC',
@@ -338,6 +376,7 @@ function renderGlyphTray(run, opts = {}) {
             if (opts.blockedIndex === i) slot.classList.add('blocked');
             slot.textContent = glyphMark(glyph.id, info.name);
             slot.dataset.glyphIndex = i;
+            slot.dataset.glyphName = info.name;
             slot.setAttribute('aria-label', `${info.name}: ${info.description}${opts.blockedIndex === i ? ' (blocked for this word)' : ''}`);
         } else {
             slot.disabled = true;
@@ -493,14 +532,14 @@ function initBagModal(getRun, getStage = () => null) {
             const el = document.createElement('div');
             el.className = 'bag-tile';
             if (t.where !== 'bag') el.classList.add('used');
-            const letter = t.letter === 'Q' ? 'Qu' : t.letter === '_' ? '' : t.letter;
+            const letter = t.letter === 'Q' ? 'Qu' : t.letter === '_' ? '?' : t.letter;
             el.innerHTML = `${letter}<span class="val">${points(t)}</span>`;
             el.title = t.where === 'bag' ? 'In the bag' : t.where === 'board' ? 'On the board' : 'Used this stage';
             if (t.modifier === 'booster') el.classList.add('enhanced-booster');
             else if (t.modifier === 'multiplier') {
                 const icon = document.createElement('div');
                 icon.className = 'mult-icon';
-                icon.textContent = '×';
+                icon.textContent = '×2';
                 el.appendChild(icon);
             }
             grid.appendChild(el);
@@ -521,7 +560,7 @@ function initBagModal(getRun, getStage = () => null) {
             const boosters = run.masterTileSet.filter(t => t.modifier === 'booster').length;
             const mults = run.masterTileSet.filter(t => t.modifier === 'multiplier').length;
             info.textContent = stage
-                ? `In the bag: ${stage.drawPile.length} · On the board: ${onBoard.size} · Used: ${stage.discard.length}`
+                ? `In bag: ${stage.drawPile.length} · On board: ${onBoard.size} · Discard: ${stage.discard.length}`
                 : `${run.masterTileSet.length} tiles · ${boosters} boosters · ${mults} multipliers`;
             info.title = 'Used tiles shuffle back into the bag when it runs out.';
         }

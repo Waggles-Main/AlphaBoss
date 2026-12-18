@@ -2,18 +2,24 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#111d20">
     <title>AlphaBoss: Word Scramble</title>
-    <link rel="stylesheet" href="word-scramble.css?v=1.0.0">
-    <link rel="stylesheet" href="common.css?v=1.0.0">
+    <meta name="description" content="Unscramble 6 hidden words before the 2-minute timer runs out.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="word-scramble.css?v=1.1.0">
+    <link rel="stylesheet" href="common.css?v=1.1.0">
     <link rel="icon" href="icon.svg" type="image/svg+xml">
 </head>
 <body>
     <main class="scramble-screen">
+        <h1 class="sr-only">Word Scramble</h1>
         <header class="scramble-header">
             <div class="header-info">
                 <div class="info-box">
-                    <span class="info-label">WORDS</span>
+                    <span class="info-label">FOUND</span>
                     <span class="info-value" id="wordsFoundCount">0 / 6</span>
                 </div>
                 <div class="info-box timer-box">
@@ -43,10 +49,10 @@
             <div class="input-tiles" id="inputTiles" aria-live="polite"></div>
         </section>
 
-        <section class="letter-pool" id="letterPool" aria-label="Letters. Type them, Enter to submit."></section>
+        <section class="letter-pool" id="letterPool" aria-label="Letters. Tap or type them, Enter to submit."></section>
 
         <section class="scramble-actions">
-            <button class="scramble-btn btn-shuffle" id="shuffleBtn" type="button">SHUFFLE</button>
+            <button class="scramble-btn btn-shuffle" id="shuffleBtn" type="button">↻ SHUFFLE</button>
             <button class="scramble-btn btn-clear" id="clearBtn" type="button">CLEAR</button>
             <button class="scramble-btn btn-submit" id="submitBtn" type="button">SUBMIT</button>
         </section>
@@ -58,7 +64,7 @@
             <h2 id="resultTitle"></h2>
             <p id="resultMessage"></p>
             <div class="result-actions">
-                <button id="backToMenuBtn" type="button">CONTINUE</button>
+                <button id="backToMenuBtn" type="button">CONTINUE →</button>
             </div>
         </div>
     </div>
@@ -81,12 +87,12 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.3/howler.min.js"></script>
-    <script src="game-objects.js?v=1.0.0"></script>
-    <script src="definitions.js?v=1.0.0"></script>
-    <script src="words.js?v=1.0.0"></script>
-    <script src="rules.js?v=1.0.0"></script>
-    <script src="shared.js?v=1.0.0"></script>
-    <script src="sound.js?v=1.0.0"></script>
-    <script src="word-scramble.js?v=1.0.0"></script>
+    <script src="game-objects.js?v=1.1.0"></script>
+    <script src="definitions.js?v=1.1.0"></script>
+    <script src="words.js?v=1.1.0"></script>
+    <script src="rules.js?v=1.1.0"></script>
+    <script src="shared.js?v=1.1.0"></script>
+    <script src="sound.js?v=1.1.0"></script>
+    <script src="word-scramble.js?v=1.1.0"></script>
 </body>
 </html>

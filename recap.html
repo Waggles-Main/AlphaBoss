@@ -2,10 +2,15 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#111d20">
     <title>AlphaBoss: Recap</title>
-    <link rel="stylesheet" href="recap.css?v=1.0.0">
-    <link rel="stylesheet" href="common.css?v=1.0.0">
+    <meta name="description" content="Review your AlphaBoss run, share your emoji grid, and compare your words against AlphaBot.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="recap.css?v=1.1.0">
+    <link rel="stylesheet" href="common.css?v=1.1.0">
     <link rel="icon" href="icon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -22,11 +27,11 @@
             <div class="num"><div class="num-val" id="numWords">0</div><div class="num-label">Words</div></div>
         </section>
 
-        <section class="card" aria-labelledby="gridTitle">
+        <section class="card share-card" aria-labelledby="gridTitle">
             <h2 class="card-title" id="gridTitle">YOUR RUN</h2>
             <pre class="emoji-grid" id="emojiGrid"></pre>
-            <p class="legend">🟩 passed with words to spare · 🟨 passed on the last word · 🟥 failed · 🟪 event won · ⬜ event skipped or missed</p>
-            <button class="big-btn share" id="shareBtn" type="button">SHARE</button>
+            <p class="legend"><span>🟩 spare words</span><span>🟨 last word</span><span>🟥 failed</span><span>🟪 event won</span><span>⬜ skipped/missed</span></p>
+            <button class="big-btn share" id="shareBtn" type="button">SHARE RESULT</button>
             <p class="share-note" id="shareNote" aria-live="polite"></p>
         </section>
 
@@ -61,10 +66,10 @@
         </div>
     </main>
 
-    <script src="game-objects.js?v=1.0.0"></script>
-    <script src="definitions.js?v=1.0.0"></script>
-    <script src="rules.js?v=1.0.0"></script>
-    <script src="shared.js?v=1.0.0"></script>
-    <script src="recap.js?v=1.0.0"></script>
+    <script src="game-objects.js?v=1.1.0"></script>
+    <script src="definitions.js?v=1.1.0"></script>
+    <script src="rules.js?v=1.1.0"></script>
+    <script src="shared.js?v=1.1.0"></script>
+    <script src="recap.js?v=1.1.0"></script>
 </body>
 </html>

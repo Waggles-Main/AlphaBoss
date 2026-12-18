@@ -10,14 +10,15 @@ const calcTotalEl = document.getElementById('calcTotal');
 const roundScoreEl = document.getElementById('roundScore');
 const targetScoreEl = document.getElementById('targetScore');
 const progressBarEl = document.getElementById('progressBar');
+const progressPreviewEl = document.getElementById('progressPreview');
 const wordsRemainingEl = document.getElementById('wordsRemaining');
 const discardsEl = document.getElementById('discards');
 const moneyEl = document.getElementById('money');
 const bossDialogLineEl = document.querySelector('.dialog-line');
 const wordPreviewEl = document.getElementById('wordPreview');
+const backspaceBtn = document.getElementById('btnBackspace');
 const playBtn = document.getElementById('btnPlay');
 const refreshBtn = document.getElementById('btnRefreshBoard');
-
 
 const DIALOGUE = {
     start: [
@@ -131,12 +132,12 @@ function tileLabel(t) {
     return parts.join(', ');
 }
 
-function paintTile(tileEl, t) {
+function paintTile(tileEl, t, selectedOrder) {
     tileEl.className = 'tile';
     const animator = tileEl.querySelector('.tile-animator');
-    const oldIcon = animator.querySelector('.mult-icon');
-    if (oldIcon) oldIcon.remove();
+    animator.querySelectorAll('.mult-icon, .tile-order-badge').forEach(el => el.remove());
     const content = animator.querySelector('.tile-content');
+    content.className = 'tile-content';
     if (!t) {
         tileEl.classList.add('empty');
         tileEl.disabled = true;
@@ -149,11 +150,19 @@ function paintTile(tileEl, t) {
     if (t.modifier === 'multiplier') {
         const multIcon = document.createElement('div');
         multIcon.className = 'mult-icon';
-        multIcon.textContent = '×';
+        multIcon.textContent = '×2';
         animator.appendChild(multIcon);
     }
+    if (t.bonus > 0 && !t.blotted) tileEl.classList.add('has-bonus');
     if (t.blotted) tileEl.classList.add('debuff-stone');
     if (t.id === stage.forcedTileId) tileEl.classList.add('locked');
+    if (selectedOrder > 0) {
+        const badge = document.createElement('div');
+        badge.className = 'tile-order-badge';
+        badge.textContent = String(selectedOrder);
+        animator.appendChild(badge);
+    }
+    if (t.letter === '_') content.classList.add('is-blank');
     const displayLetter = t.letter === 'Q' ? 'Qu' : t.letter === '_' ? '' : t.letter;
     const displayValue = t.blotted ? 0 : t.value + t.mult + (t.bonus || 0);
     content.innerHTML = `${displayLetter}<span class="val">${displayValue}</span>`;
@@ -183,17 +192,19 @@ function renderBoard(animate) {
         initTileHoverEffects();
     }
     const animated = animate === 'all' ? tiles.map((_, i) => i) : (animate || []);
+    const orderOffset = stage && stage.capital ? 1 : 0;
     tiles.forEach((t, idx) => {
         const tileEl = gridEl.children[idx];
-        paintTile(tileEl, t);
-        const selected = ui.selected.includes(idx);
+        const selPos = ui.selected.indexOf(idx);
+        const selected = selPos >= 0;
+        paintTile(tileEl, t, selected ? selPos + 1 + orderOffset : 0);
         tileEl.classList.toggle('selected', selected);
         tileEl.setAttribute('aria-pressed', String(selected));
         if (animated.includes(idx)) {
             const animator = tileEl.querySelector('.tile-animator');
             animator.classList.remove('fly-in');
             void animator.offsetWidth;
-            animator.style.animationDelay = `${animate === 'all' ? idx * 40 : 0}ms`;
+            animator.style.animationDelay = `${animate === 'all' ? idx * 28 : 0}ms`;
             animator.classList.add('fly-in');
             animator.addEventListener('animationend', () => animator.classList.remove('fly-in'), { once: true });
         }
@@ -210,12 +221,29 @@ function toggleTile(index) {
     if (at >= 0) {
         if (index === forcedSlot()) { shakeScreen(); showToast('THAT KEY IS STUCK', 'error'); return; }
         ui.selected.splice(at, 1);
+        playSound('tileClick', { rate: 0.86 });
+        hapticTap(6);
     } else {
         ui.selected.push(index);
+        const pitch = 1 + Math.min(ui.selected.length - 1, 10) * 0.055;
         createConfetti(el);
-        playSound('tileClick');
+        playSound('tileClick', { rate: pitch });
+        hapticTap(8);
     }
     afterSelectionChange();
+}
+
+function undoLastTile() {
+    if (ui.busy || !stage || stage.result) return;
+    for (let i = ui.selected.length - 1; i >= 0; i--) {
+        if (ui.selected[i] !== forcedSlot()) {
+            ui.selected.splice(i, 1);
+            playSound('tileClick', { rate: 0.86 });
+            hapticTap(6);
+            afterSelectionChange();
+            return;
+        }
+    }
 }
 
 function deselectChip(chipIndex) {
@@ -225,6 +253,8 @@ function deselectChip(chipIndex) {
     if (selIndex < 0) { showToast('EVERY WORD STARTS WITH THE CAPITAL', 'error'); return; }
     if (ui.selected[selIndex] === forcedSlot()) { showToast('THAT KEY IS STUCK', 'error'); return; }
     ui.selected.splice(selIndex, 1);
+    playSound('tileClick', { rate: 0.86 });
+    hapticTap(6);
     afterSelectionChange();
 }
 
@@ -273,8 +303,47 @@ function gradeWord(tiles, word, result) {
 
 function setBusy(on) {
     ui.busy = on;
-    [playBtn, refreshBtn, document.getElementById('btnClear')].forEach(b => { if (b) b.disabled = on; });
+    [playBtn, refreshBtn, backspaceBtn, document.getElementById('btnClear')].forEach(b => { if (b) b.disabled = on; });
     if (!on) updateRoundUI();
+}
+
+function triggerGlyphFiringJuice(parts) {
+    const slotsContainer = document.getElementById('glyphSlots');
+    if (!slotsContainer || !parts || !parts.length) return;
+    const slotEls = [...slotsContainer.querySelectorAll('.glyph-slot.filled')];
+    parts.forEach((part, idx) => {
+        const slot = slotEls.find(el => el.dataset.glyphName === part.name);
+        if (!slot) return;
+        setTimeout(() => {
+            slot.classList.remove('glyph-firing');
+            void slot.offsetWidth;
+            slot.classList.add('glyph-firing');
+            const badge = document.createElement('span');
+            badge.className = 'glyph-pop-badge' + (part.xMult ? ' is-xmult' : part.mult ? ' is-mult' : '');
+            badge.textContent = part.points ? `+${part.points}` : part.mult ? `+${part.mult} Mult` : `×${part.xMult}`;
+            slot.appendChild(badge);
+            playSound('tileClick', { rate: 1.2 + idx * 0.08 });
+            setTimeout(() => badge.remove(), 900);
+            setTimeout(() => slot.classList.remove('glyph-firing'), 480);
+        }, idx * 95);
+    });
+}
+
+function animateScoreRollup(fromScore, toScore, target) {
+    const start = performance.now();
+    const duration = 420;
+    roundScoreEl.classList.add('score-bump');
+    const step = (now) => {
+        const t = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const current = Math.round(fromScore + (toScore - fromScore) * eased);
+        roundScoreEl.textContent = formatNumber(current);
+        const pct = Math.max(0, Math.min(1, current / Math.max(1, target)));
+        progressBarEl.style.width = `${Math.round(pct * 100)}%`;
+        if (t < 1) requestAnimationFrame(step);
+        else setTimeout(() => roundScoreEl.classList.remove('score-bump'), 180);
+    };
+    requestAnimationFrame(step);
 }
 
 async function playWord() {
@@ -291,15 +360,21 @@ async function playWord() {
         return;
     }
     setBusy(true);
+    hapticTap(16);
+    const prevScore = stage.score;
     const result = scoreWord(tiles, { ...scoreContext(), word });
     const grade = gradeWord(tiles, word, result);
     const slots = ui.selected.slice();
 
-    // Slam the chips, then score.
+    // Slam the chips & pop active glyphs, then score.
     const chipsToAnimate = chipsEl.querySelectorAll('.chip');
-    const animationDuration = 400;
-    const staggerDelay = 75;
-    chipsToAnimate.forEach((chip, i) => setTimeout(() => chip.classList.add('slamming'), i * staggerDelay));
+    const animationDuration = 360;
+    const staggerDelay = 60;
+    chipsToAnimate.forEach((chip, i) => setTimeout(() => {
+        chip.classList.add('slamming');
+        playSound('tileClick', { rate: 1.05 + i * 0.06 });
+    }, i * staggerDelay));
+    triggerGlyphFiringJuice(result.parts);
     await new Promise(resolve => setTimeout(resolve, Math.max(0, chipsToAnimate.length - 1) * staggerDelay + animationDuration));
 
     const outcome = playStageWord(run, stage, slots, word, result, grade);
@@ -315,7 +390,8 @@ async function playWord() {
     else if (score < 10) updateBossDialog('lowScore', { score });
     else updateBossDialog('shortWord');
 
-    showSuccess(word, score);
+    animateScoreRollup(prevScore, stage.score, stage.target);
+    showSuccess(word, score, grade && grade.rank === 1 && grade.count > 1);
     if (outcome.fee) showToast(`LATE FEE -$${outcome.fee}`, 'error');
     outcome.messages.forEach(m => showToast(m.toUpperCase(), 'money'));
 
@@ -323,9 +399,9 @@ async function playWord() {
         resetSelection();
         renderBoard([...slots, ...outcome.shredded]);
         renderChips();
+        renderGlyphTray(run, { blockedIndex: stage.blockedGlyph });
         updateScoreCalculation();
         updateScoringJuice();
-        renderGlyphTray(run, { blockedIndex: stage.blockedGlyph });
         setBusy(false);
         if (outcome.shredded.length) showToast(`THE SHREDDER TOOK ${outcome.shredded.length} TILES`, 'error');
         return;
@@ -333,6 +409,7 @@ async function playWord() {
 
     // The stage is over and already saved. Show it, then move on.
     ui.selected = [];
+    if (progressPreviewEl) progressPreviewEl.style.width = '0%';
     renderBoard(slots);
     renderChips();
     updateRoundUI(stage.score, stage.target);
@@ -345,6 +422,8 @@ function refreshBoard() {
         if (stage && stage.refreshesLeft <= 0) { showToast('NO REFRESHES LEFT', 'error'); shakeScreen(); }
         return;
     }
+    playSound('button');
+    hapticTap(12);
     const hook = refreshStage(run, stage);
     saveRun(run);
     if (hook && hook.messages) hook.messages.forEach(m => showToast(m.toUpperCase(), 'info'));
@@ -369,6 +448,8 @@ function showVictoryScreen(payout) {
     const overlay = document.getElementById('victoryModalOverlay');
     const linesEl = document.getElementById('victoryLines');
     const cashOutBtn = document.getElementById('victoryCashOutBtn');
+    const iconEl = document.getElementById('victoryBossIcon');
+    renderBossPortrait(iconEl, stage.bossId);
     document.getElementById('victoryTitle').textContent = `${stageName(stage.stageIndex, stage.round)} PASSED`;
     document.getElementById('victoryFlavor').textContent = `${formatNumber(stage.score)} of ${formatNumber(stage.target)}. Here are your spoils.`;
     linesEl.innerHTML = '';
@@ -387,7 +468,7 @@ function showVictoryScreen(payout) {
         linesEl.appendChild(row);
     }
     const finalWin = run.status === 'won';
-    cashOutBtn.textContent = finalWin ? `YOU WIN! SEE RECAP` : `CASH OUT: $${payout.total}`;
+    cashOutBtn.textContent = finalWin ? 'YOU WIN! SEE RECAP →' : `CASH OUT +$${payout.total} →`;
     moneyEl.textContent = formatMoney(run.money);
     overlay.style.display = 'flex';
     cashOutBtn.focus();
@@ -416,8 +497,12 @@ function renderChips() {
     chipsEl.innerHTML = '';
     const tiles = ui.busy && !stage.result ? selectedTiles() : (stage.result ? [] : selectedTiles());
     const numSlots = Math.max(8, tiles.length);
-    chipsEl.style.gridTemplateColumns = `repeat(${numSlots}, 1fr)`;
     const shift = run.lengthShift || 0;
+
+    if (backspaceBtn) {
+        const hasRemovable = ui.selected.some(i => i !== forcedSlot());
+        backspaceBtn.hidden = !hasRemovable || ui.busy || !!stage.result;
+    }
 
     for (let i = 0; i < numSlots; i++) {
         const slot = document.createElement('div');
@@ -426,13 +511,22 @@ function renderChips() {
         bonusDisplay.className = 'chip-bonus-display';
         const chipContainer = document.createElement('div');
         chipContainer.className = 'chip-container';
-        const positionDisplay = document.createElement('div');
-        positionDisplay.className = 'chip-position-display';
-        positionDisplay.textContent = i + 1;
-        const lengthBonusDisplay = document.createElement('div');
-        lengthBonusDisplay.className = 'chip-length-bonus-display';
+
+        const metaFooter = document.createElement('div');
+        metaFooter.className = 'chip-meta-footer';
         const potentialBonus = WORD_LENGTH_MULTIPLIERS[i + 1 + shift];
-        if (potentialBonus) lengthBonusDisplay.textContent = `${potentialBonus}x`;
+        if (potentialBonus && potentialBonus > 1) {
+            slot.classList.add('has-length-mult');
+            const lengthBonusDisplay = document.createElement('div');
+            lengthBonusDisplay.className = 'chip-length-bonus-display';
+            lengthBonusDisplay.textContent = `${potentialBonus}x`;
+            metaFooter.appendChild(lengthBonusDisplay);
+        } else {
+            const positionDisplay = document.createElement('div');
+            positionDisplay.className = 'chip-position-display';
+            positionDisplay.textContent = i + 1;
+            metaFooter.appendChild(positionDisplay);
+        }
 
         const tile = tiles[i];
         if (tile) {
@@ -441,8 +535,8 @@ function renderChips() {
             bonusValueEl.textContent = tile.blotted ? '+0' : `+${tile.value + tile.mult + (tile.bonus || 0)}`;
             const bonusMultEl = document.createElement('div');
             bonusMultEl.className = 'chip-bonus-mult';
-            if (tile.mult_mult > 1 && !tile.blotted) bonusMultEl.textContent = `x${tile.mult_mult}`;
-            bonusDisplay.append(bonusMultEl, bonusValueEl);
+            if (tile.mult_mult > 1 && !tile.blotted) bonusMultEl.textContent = `×${tile.mult_mult}`;
+            bonusDisplay.append(bonusValueEl, bonusMultEl);
 
             const chip = document.createElement('div');
             chip.className = 'chip';
@@ -463,12 +557,21 @@ function renderChips() {
             }
             chipContainer.appendChild(chip);
         }
-        slot.append(bonusDisplay, chipContainer, positionDisplay, lengthBonusDisplay);
+        slot.append(bonusDisplay, chipContainer, metaFooter);
         chipsEl.appendChild(slot);
     }
 }
 
 function formatMult(n) { return Number.isInteger(n) ? `${n}x` : `${Math.round(n * 100) / 100}x`; }
+
+function updateActiveGlyphSynergy(parts, hasTiles) {
+    const slotsContainer = document.getElementById('glyphSlots');
+    if (!slotsContainer) return;
+    const activeNames = new Set((hasTiles && parts ? parts : []).map(p => p.name));
+    slotsContainer.querySelectorAll('.glyph-slot.filled').forEach(el => {
+        el.classList.toggle('active-synergy', activeNames.has(el.dataset.glyphName));
+    });
+}
 
 function updateScoreCalculation() {
     const { tiles, word } = resolveSelection();
@@ -477,28 +580,47 @@ function updateScoreCalculation() {
     calcMultEl.textContent = formatMult(r.mult);
     calcMultMultEl.textContent = `${r.lengthMultiplier}x`;
     calcTotalEl.textContent = formatNumber(r.finalScore);
+
+    updateActiveGlyphSynergy(r.parts, tiles.length > 0);
+
+    // Live progress bar preview & stage-clearing lethal indicator
+    const willClearStage = !!word && stage && !stage.result && (stage.score + r.finalScore >= stage.target);
+    if (progressPreviewEl && stage) {
+        const previewScore = word ? stage.score + r.finalScore : stage.score;
+        const pct = Math.max(0, Math.min(1, previewScore / Math.max(1, stage.target)));
+        progressPreviewEl.style.width = word ? `${Math.round(pct * 100)}%` : '0%';
+        progressPreviewEl.classList.toggle('is-lethal', willClearStage);
+    }
+    calcTotalEl.classList.toggle('is-lethal', willClearStage);
+
     if (wordPreviewEl) {
         if (tiles.length === 0) {
             wordPreviewEl.textContent = '';
             wordPreviewEl.className = 'word-preview';
         } else if (word) {
             const typed = tilesPattern(tiles);
-            wordPreviewEl.textContent = typed.includes('_') ? `${typed.replace(/_/g, '?')} → ${word}` : word;
+            const label = typed.includes('_') ? `${typed.replace(/_/g, '?')} → ${word}` : word;
+            wordPreviewEl.textContent = willClearStage ? `${label} · PASSES!` : label;
             wordPreviewEl.className = 'word-preview valid';
         } else {
             wordPreviewEl.textContent = tilesPattern(tiles).replace(/_/g, '?');
             wordPreviewEl.className = 'word-preview';
         }
     }
-    if (playBtn) playBtn.classList.toggle('ready', !!word);
+    if (playBtn) {
+        playBtn.classList.toggle('ready', !!word);
+        playBtn.classList.toggle('lethal-ready', willClearStage);
+        playBtn.textContent = willClearStage ? 'PLAY ★' : 'PLAY';
+    }
 }
 
 function updateScoringJuice() {
     if (!playBtn) return;
-    const wordLength = selectedTiles().length;
+    const { tiles, word } = resolveSelection();
     playBtn.classList.remove('wobble-play', 'glow-play');
-    if (wordLength >= 5) playBtn.classList.add('glow-play');
-    else if (wordLength >= 4) playBtn.classList.add('wobble-play');
+    if (!word) return;
+    if (tiles.length >= 5) playBtn.classList.add('glow-play');
+    else if (tiles.length >= 4) playBtn.classList.add('wobble-play');
 }
 
 // --- Drag and Drop (reorder the word) ---
@@ -528,9 +650,10 @@ function swapItems(fromChip, toChip) {
 function updateRoundUI(score = stage.score, target = stage.target) {
     roundScoreEl.textContent = formatNumber(score);
     targetScoreEl.textContent = formatNumber(target);
-    const pct = Math.max(0, Math.min(1, score / target));
+    const pct = Math.max(0, Math.min(1, score / Math.max(1, target)));
     progressBarEl.style.width = `${Math.round(pct * 100)}%`;
     wordsRemainingEl.textContent = stage.wordsLeft;
+    wordsRemainingEl.classList.toggle('low-warning', stage.wordsLeft <= 1);
     discardsEl.textContent = stage.refreshesLeft;
     moneyEl.textContent = formatMoney(run.money);
     if (refreshBtn) refreshBtn.disabled = ui.busy || stage.refreshesLeft <= 0 || !!stage.result;
@@ -544,25 +667,26 @@ function showError(message) {
     errorEl.className = 'error-message';
     errorEl.setAttribute('role', 'alert');
     errorEl.textContent = message;
-    errorEl.style.cssText = 'animation: errorShake 0.5s ease-in-out;';
+    errorEl.style.cssText = 'animation: errorShake 0.45s ease-in-out;';
     document.body.appendChild(errorEl);
     updateBossDialog('invalid');
     playSound('error');
-    setTimeout(() => { errorEl.remove(); }, 2000);
+    hapticTap(24);
+    setTimeout(() => { errorEl.remove(); }, 1800);
 }
 
-function showSuccess(word, score) {
+function showSuccess(word, score, isBestOnBoard = false) {
     const successEl = document.createElement('div');
     successEl.className = 'success-container';
     const wordEl = document.createElement('div');
     wordEl.className = 'success-word';
-    wordEl.textContent = `${word} +${formatNumber(score)}`;
+    wordEl.textContent = `${isBestOnBoard ? '★ ' : ''}${word} +${formatNumber(score)}`;
     const sparklePositions = [
-        { x: 0, y: 20, s: 1.1, d: 1 },
-        { x: 15, y: 80, s: 1.25, d: 2 },
-        { x: 45, y: 40, s: 1.1, d: 3 },
-        { x: 75, y: 60, s: 0.9, d: 2 },
-        { x: 100, y: 30, s: 0.8, d: 4 },
+        { x: 4, y: 20, s: 1.1, d: 1 },
+        { x: 18, y: 82, s: 1.25, d: 2 },
+        { x: 50, y: 36, s: 1.1, d: 3 },
+        { x: 78, y: 64, s: 0.9, d: 2 },
+        { x: 96, y: 26, s: 0.85, d: 4 },
     ];
     const sparklePath = "M93.781 51.578C95 50.969 96 49.359 96 48c0-1.375-1-2.969-2.219-3.578 0 0-22.868-1.514-31.781-10.422-8.915-8.91-10.438-31.781-10.438-31.781C50.969 1 49.375 0 48 0s-2.969 1-3.594 2.219c0 0-1.5 22.87-10.406 31.781-8.908 8.913-31.781 10.422-31.781 10.422C1 45.031 0 46.625 0 48c0 1.359 1 2.969 2.219 3.578 0 0 22.873 1.51 31.781 10.422 8.906 8.911 10.406 31.781 10.406 31.781C45.031 95 46.625 96 48 96s2.969-1 3.562-2.219c0 0 1.523-22.871 10.438-31.781 8.913-8.908 31.781-10.422 31.781-10.422Z";
     sparklePositions.forEach(pos => {
@@ -580,16 +704,16 @@ function showSuccess(word, score) {
     document.body.appendChild(successEl);
     playSound('success');
     createParticles(successEl);
-    setTimeout(() => successEl.remove(), 1000);
+    setTimeout(() => successEl.remove(), 1050);
 }
 
 function createParticles(container) {
     for (let i = 0; i < 20; i++) {
         const particle = document.createElement('div');
         particle.className = 'particle';
-        const x = (Math.random() - 0.5) * 200;
-        const y = (Math.random() - 0.5) * 200;
-        const duration = 300 + Math.random() * 200;
+        const x = (Math.random() - 0.5) * 210;
+        const y = (Math.random() - 0.5) * 210;
+        const duration = 300 + Math.random() * 220;
         particle.style.setProperty('--x', `${x}px`);
         particle.style.setProperty('--y', `${y}px`);
         particle.style.animation = `explode ${duration}ms ease-out forwards`;
@@ -602,8 +726,8 @@ function createConfetti(element) {
     const rect = element.getBoundingClientRect();
     const originX = rect.left + rect.width / 2;
     const originY = rect.top + rect.height / 2;
-    const particleCount = 15 + Math.floor(Math.random() * 10);
-    const colors = ['#fd8c1f', '#ff5f4f', '#1f8df2', '#56a67a', '#ffffff'];
+    const particleCount = 12 + Math.floor(Math.random() * 8);
+    const colors = ['#f5931e', '#f0564a', '#268ff2', '#2ab576', '#ffffff'];
     for (let i = 0; i < particleCount; i++) {
         const confetti = document.createElement('div');
         confetti.className = 'confetti-particle';
@@ -611,8 +735,8 @@ function createConfetti(element) {
         confetti.style.top = `${originY}px`;
         confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
         const angle = Math.random() * 360;
-        const distance = 60 + Math.random() * 60;
-        const duration = 600 + Math.random() * 400;
+        const distance = 45 + Math.random() * 55;
+        const duration = 500 + Math.random() * 350;
         confetti.style.setProperty('--x', `${Math.cos(angle * Math.PI / 180) * distance}px`);
         confetti.style.setProperty('--y', `${Math.sin(angle * Math.PI / 180) * distance}px`);
         confetti.style.setProperty('--r', `${Math.random() * 720 - 360}deg`);
@@ -623,8 +747,8 @@ function createConfetti(element) {
 
 function shakeScreen() {
     const screen = document.querySelector('.screen');
-    screen.style.animation = 'screenShake 0.5s ease-in-out';
-    setTimeout(() => { screen.style.animation = ''; }, 500);
+    screen.style.animation = 'screenShake 0.42s ease-in-out';
+    setTimeout(() => { screen.style.animation = ''; }, 440);
 }
 
 // --- KEYBOARD PLAY -----------------------------------------------------------
@@ -637,13 +761,7 @@ function onKeyDown(e) {
     if (!stage || stage.result || ui.busy) return;
     const key = e.key;
     if (key === 'Enter') { e.preventDefault(); playWord(); return; }
-    if (key === 'Backspace') {
-        e.preventDefault();
-        for (let i = ui.selected.length - 1; i >= 0; i--) {
-            if (ui.selected[i] !== forcedSlot()) { ui.selected.splice(i, 1); afterSelectionChange(); return; }
-        }
-        return;
-    }
+    if (key === 'Backspace') { e.preventDefault(); undoLastTile(); return; }
     if (key === 'Escape') { clearSelection(); return; }
     if (!/^[a-zA-Z]$/.test(key)) return;
     const letter = key.toUpperCase();
@@ -656,7 +774,8 @@ function onKeyDown(e) {
     if (!options.length) { shakeScreen(); return; }
     options.sort((a, b) => tileRank(b.t) - tileRank(a.t));
     ui.selected.push(options[0].i);
-    playSound('tileClick');
+    const pitch = 1 + Math.min(ui.selected.length - 1, 10) * 0.055;
+    playSound('tileClick', { rate: pitch });
     afterSelectionChange();
 }
 
@@ -735,10 +854,10 @@ function initDevControls() {
     }
 }
 
-// --- EFFECTS (kept from 0.x) -------------------------------------------------
+// --- EFFECTS -----------------------------------------------------------------
 
 function initGooglyEyes() {
-    const bossPortrait = document.querySelector('.boss-portrait');
+    const bossPortrait = document.getElementById('stageBossPortrait');
     const pupils = document.querySelectorAll('.pupil');
     if (!bossPortrait || pupils.length === 0) return;
     let centerX, centerY;
@@ -746,7 +865,7 @@ function initGooglyEyes() {
         const deltaX = e.clientX - centerX;
         const deltaY = e.clientY - centerY;
         const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
-        const maxDistance = 2;
+        const maxDistance = 1.8;
         if (distance > 0) {
             const moveX = Math.min(Math.abs(deltaX / distance * maxDistance), maxDistance) * Math.sign(deltaX);
             const moveY = Math.min(Math.abs(deltaY / distance * maxDistance), maxDistance) * Math.sign(deltaY);
@@ -766,8 +885,10 @@ function initGooglyEyes() {
 }
 
 function initTileHoverEffects() {
-    const MAX_ROTATION = 20;
-    const HOVER_TRANSLATE_Z = 40;
+    // Only run 3D pointer tilt on true hover/mouse devices so touch taps never stick tilted.
+    if (!window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    const MAX_ROTATION = 16;
+    const HOVER_TRANSLATE_Z = 24;
     gridEl.querySelectorAll('.tile').forEach(tile => {
         tile.addEventListener('mouseenter', () => {
             if (tile.disabled) return;
@@ -804,7 +925,7 @@ function initTooltips() {
         const t = tilesOnBoard()[parseInt(tile.dataset.index, 10)];
         if (!t) return;
         letterEl.textContent = t.letter === 'Q' ? 'Qu' : t.letter === '_' ? '?' : t.letter;
-        valueEl.textContent = t.value;
+        valueEl.textContent = t.blotted ? 0 : t.value + t.mult + (t.bonus || 0);
         let html = `Base Value: <span class="tooltip-value-color">${t.value}</span>`;
         if (t.mult > 0) html += `\n<span class="tooltip-value-color">+${t.mult}</span> (Booster)`;
         if (t.bonus > 0) html += `\n<span class="tooltip-value-color">+${t.bonus}</span> (Earned)`;
@@ -821,23 +942,26 @@ function initTooltips() {
         if (t.modifier === 'multiplier') {
             const icon = document.createElement('div');
             icon.className = 'mult-icon';
-            icon.textContent = '×';
+            icon.textContent = '×2';
             tileEl.appendChild(icon);
         }
         const rect = tile.getBoundingClientRect();
-        tooltipEl.style.left = `${Math.max(4, rect.left + rect.width / 2 - tooltipEl.offsetWidth / 2)}px`;
-        tooltipEl.style.top = `${Math.max(4, rect.top - tooltipEl.offsetHeight - 10)}px`;
+        const left = Math.max(8, Math.min(window.innerWidth - tooltipEl.offsetWidth - 8, rect.left + rect.width / 2 - tooltipEl.offsetWidth / 2));
+        const top = rect.top - tooltipEl.offsetHeight - 10 < 8 ? rect.bottom + 10 : rect.top - tooltipEl.offsetHeight - 10;
+        tooltipEl.style.left = `${left}px`;
+        tooltipEl.style.top = `${top}px`;
         tooltipEl.classList.add('visible');
     };
     const hide = () => { clearTimeout(timer); tooltipEl.classList.remove('visible'); };
 
     gridEl.addEventListener('touchstart', (e) => {
         const tile = e.target.closest('.tile');
-        if (tile) timer = setTimeout(() => show(tile), 500);
+        if (tile) timer = setTimeout(() => show(tile), 480);
     }, { passive: true });
     gridEl.addEventListener('touchend', hide);
     gridEl.addEventListener('touchmove', hide);
     gridEl.addEventListener('mouseover', (e) => {
+        if (!window.matchMedia || !window.matchMedia('(hover: hover)').matches) return;
         const tile = e.target.closest('.tile');
         if (!tile) return;
         clearTimeout(timer);
@@ -848,7 +972,7 @@ function initTooltips() {
 
 function initBlobEffect() {
     const blob = document.getElementById('blob');
-    if (!blob) return;
+    if (!blob || !window.matchMedia || !window.matchMedia('(pointer: fine)').matches) return;
     document.body.onpointermove = event => {
         blob.animate({ left: `${event.clientX}px`, top: `${event.clientY}px` }, { duration: 3000, fill: 'forwards' });
     };
@@ -871,7 +995,9 @@ function initHowToPlayModal() {
 
 function bossIntro() {
     const ruleEl = document.getElementById('bossRule');
+    const portraitEl = document.getElementById('stageBossPortrait');
     const boss = bossById(stage.bossId);
+    renderBossPortrait(portraitEl, boss ? boss.id : null);
     if (!boss) {
         if (ruleEl) ruleEl.hidden = true;
         updateBossDialog('start');
@@ -884,7 +1010,6 @@ function bossIntro() {
         ruleEl.innerHTML = `<strong>${escapeHtml(boss.name)}</strong> ${escapeHtml(rule)}`;
     }
     bossDialogLineEl.textContent = `I am ${boss.name}. ${rule}`;
-    document.querySelector('.boss-portrait').dataset.boss = boss.id;
 }
 
 async function init() {
@@ -900,7 +1025,9 @@ async function init() {
 
     document.getElementById('roundValue').textContent = run.round;
     document.getElementById('stageIndicator').textContent = stageName(run.stageIndex, run.round);
-    document.getElementById('modeBadge').textContent = run.mode === 'daily' ? `DAILY #${run.dailyNumber}` : 'FREE PLAY';
+    const badge = document.getElementById('modeBadge');
+    badge.textContent = run.mode === 'daily' ? `DAILY #${run.dailyNumber}` : 'FREE PLAY';
+    badge.classList.toggle('is-daily', run.mode === 'daily');
 
     initOptionsModal();
     initBlobEffect();
@@ -920,6 +1047,7 @@ async function init() {
     renderChips();
 
     document.getElementById('btnClear').addEventListener('click', clearSelection);
+    if (backspaceBtn) backspaceBtn.addEventListener('click', undoLastTile);
     refreshBtn.addEventListener('click', refreshBoard);
     playBtn.addEventListener('click', playWord);
     initBagModal(() => run, () => stage);

@@ -1,6 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="12" fill="#162222"/>
-  <rect x="8" y="8" width="48" height="48" rx="9" fill="#ffffff" stroke="#b9c4d4" stroke-width="1.5"/>
-  <path d="M20 46 L32 16 L44 46 M25 36 H39" fill="none" stroke="#1e2f33" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
-  <text x="49" y="52" font-family="monospace" font-size="10" font-weight="bold" fill="#1f8df2" text-anchor="end">1</text>
+  <defs>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fffdf9"/>
+      <stop offset="100%" stop-color="#eee6d8"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#111d20"/>
+  <rect x="7" y="9" width="50" height="48" rx="11" fill="#b4a996"/>
+  <rect x="7" y="6" width="50" height="47" rx="11" fill="url(#face)" stroke="#d5cbb9" stroke-width="1.5"/>
+  <path d="M21 41 L32 15 L43 41 M25 33 H39" fill="none" stroke="#162528" stroke-width="5.2" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="48" cy="44" r="5.5" fill="#268ff2"/>
+  <path d="M48 41.2 V46.8 M46.5 42.4 L48 41.2" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

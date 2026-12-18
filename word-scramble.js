@@ -73,7 +73,17 @@
             tile.className = 'input-tile';
             tile.textContent = item.letter;
             tile.dataset.index = index;
+            tile.setAttribute('role', 'button');
+            tile.setAttribute('aria-label', `Remove ${item.letter}`);
             tile.setAttribute('draggable', 'true');
+            tile.addEventListener('click', () => {
+                if (!active) return;
+                input.splice(index, 1);
+                playSound('tileClick', { rate: 0.86 });
+                hapticTap(5);
+                renderInput();
+                renderLetterPool();
+            });
             tile.addEventListener('dragstart', e => { dragStartIndex = index; setTimeout(() => e.target.classList.add('dragging'), 0); });
             tile.addEventListener('dragend', e => e.target.classList.remove('dragging'));
             tile.addEventListener('dragover', e => e.preventDefault());
@@ -97,7 +107,8 @@
     function pick(index) {
         if (!active || input.some(i => i.poolIndex === index)) return;
         input.push({ letter: letters[index], poolIndex: index });
-        playSound('tileClick');
+        playSound('tileClick', { rate: 1 + (input.length - 1) * 0.06 });
+        hapticTap(6);
         renderInput();
         renderLetterPool();
     }
@@ -117,6 +128,7 @@
             else {
                 ev.found.push(word);
                 playSound('success');
+                hapticTap(14);
                 if (ev.found.length === puzzle.words.length) { clearInput(); finish(); return; }
             }
         } else if (dict.set.has(word)) {
@@ -126,11 +138,13 @@
                 ev.hintProgress += word.length;
                 while (ev.hintProgress >= HINT_THRESHOLD) { ev.hintProgress -= HINT_THRESHOLD; revealHint(); }
                 playSound('success');
+                hapticTap(10);
                 toast('BONUS WORD!', true);
             }
         } else {
             toast('Not a valid word!');
             playSound('error');
+            hapticTap(18);
         }
         saveRun(run);
         clearInput();
@@ -198,6 +212,8 @@
 
     byId('shuffleBtn').addEventListener('click', () => {
         if (!active) return;
+        playSound('button');
+        hapticTap(8);
         input = [];
         letters = shuffleArray(letters.slice());
         renderInput();
@@ -243,7 +259,6 @@
         dict = d;
         puzzle = scramblePuzzle(run, dict, 6);
         if (!puzzle) {
-            // Not reachable with the shipped word lists (tested); never strand the player.
             settleEvent(run, 'scramble', 'skip', 0);
             goToScreen(run, 'map');
             return;

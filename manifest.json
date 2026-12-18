@@ -4,8 +4,8 @@
   "description": "A daily word roguelike. Spell words, beat the boss, 8 rounds.",
   "start_url": "index.html",
   "display": "standalone",
-  "background_color": "#162222",
-  "theme_color": "#2e3a3c",
+  "background_color": "#111d20",
+  "theme_color": "#111d20",
   "orientation": "portrait",
   "icons": [
     {

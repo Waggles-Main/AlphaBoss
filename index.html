@@ -2,38 +2,43 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#111d20">
     <title>AlphaBoss: a daily word roguelike</title>
     <meta name="description" content="Spell words, beat the boss. A new seeded run every day, the same for everyone.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Monoton&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="menu.css?v=1.0.0">
-    <link rel="stylesheet" href="common.css?v=1.0.0">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="menu.css?v=1.1.0">
+    <link rel="stylesheet" href="common.css?v=1.1.0">
     <link rel="manifest" href="manifest.json">
     <link rel="icon" href="icon.svg" type="image/svg+xml">
 </head>
 <body>
     <main class="menu-container">
-        <h1 class="title-container" aria-label="AlphaBoss">
-            <div class="title-row" aria-hidden="true">
-                <div class="title-tile">A</div>
-                <div class="title-tile">L</div>
-                <div class="title-tile">P</div>
-                <div class="title-tile">H</div>
-                <div class="title-tile">A</div>
-            </div>
-            <div class="title-row" aria-hidden="true">
-                <div class="title-tile">B</div>
-                <div class="title-tile">O</div>
-                <div class="title-tile">S</div>
-                <div class="title-tile">S</div>
-            </div>
-        </h1>
-        <p class="tagline">Spell words. Beat the boss. 8 rounds.</p>
+        <div class="menu-hero">
+            <h1 class="title-container" aria-label="AlphaBoss">
+                <div class="title-row" aria-hidden="true">
+                    <div class="title-tile" style="--i:0">A<span class="t-val">1</span></div>
+                    <div class="title-tile is-booster" style="--i:1">L<span class="t-val">11</span></div>
+                    <div class="title-tile" style="--i:2">P<span class="t-val">3</span></div>
+                    <div class="title-tile" style="--i:3">H<span class="t-val">4</span></div>
+                    <div class="title-tile" style="--i:4">A<span class="t-val">1</span></div>
+                </div>
+                <div class="title-row" aria-hidden="true">
+                    <div class="title-tile" style="--i:5">B<span class="t-val">3</span></div>
+                    <div class="title-tile" style="--i:6">O<span class="t-val">1</span></div>
+                    <div class="title-tile is-mult" style="--i:7">S<span class="t-mult">×2</span><span class="t-val">1</span></div>
+                    <div class="title-tile" style="--i:8">S<span class="t-val">1</span></div>
+                </div>
+            </h1>
+            <p class="tagline">Spell words. Beat the boss. 8 rounds.</p>
+            <div class="daily-streak-banner" id="dailyStreakBanner" hidden></div>
+        </div>
 
         <div class="menu-actions">
             <button id="dailyBtn" class="menu-btn btn-daily" type="button">
+                <span class="menu-btn-badge" id="dailyBadge">TODAY'S CHALLENGE</span>
                 <span class="menu-btn-main" id="dailyMain">DAILY</span>
                 <span class="menu-btn-sub" id="dailySub"></span>
             </button>
@@ -80,8 +85,8 @@
             <h3 class="menu-modal-sub">THE DAILY</h3>
             <p class="menu-note">Everyone gets the same letters, bosses, shop and events. One try a day. Your recap grades each word against <b>AlphaBot</b>, which knows every word on every board.</p>
             <ul class="how-tiles">
-                <li><span class="mini-tile booster">A</span> Booster: +10 points</li>
-                <li><span class="mini-tile mult">A<i>×</i></span> Multiplier: doubles the word's Mult</li>
+                <li><span class="mini-tile booster">A</span> <span><strong>Booster:</strong> +10 points on that tile</span></li>
+                <li><span class="mini-tile mult">A<i>×2</i></span> <span><strong>Multiplier:</strong> doubles the word's Mult</span></li>
             </ul>
         </div>
     </div>
@@ -99,14 +104,14 @@
                 <label for="sfxVolume">SOUNDS</label>
                 <input type="range" id="sfxVolume" min="0" max="1" step="0.05" value="0.7">
             </div>
-            <p class="menu-note">AlphaBoss v1.0 · Word list: NWL2020 · Fonts by Daniel Linssen</p>
+            <p class="menu-note">AlphaBoss v1.1 · Word list: NWL2020 · Typefaces: Outfit &amp; Plus Jakarta Sans</p>
         </div>
     </div>
 
-    <script src="game-objects.js?v=1.0.0"></script>
-    <script src="definitions.js?v=1.0.0"></script>
-    <script src="rules.js?v=1.0.0"></script>
-    <script src="shared.js?v=1.0.0"></script>
-    <script src="menu.js?v=1.0.0"></script>
+    <script src="game-objects.js?v=1.1.0"></script>
+    <script src="definitions.js?v=1.1.0"></script>
+    <script src="rules.js?v=1.1.0"></script>
+    <script src="shared.js?v=1.1.0"></script>
+    <script src="menu.js?v=1.1.0"></script>
 </body>
 </html>
